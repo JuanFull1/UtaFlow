@@ -113,7 +113,7 @@ export const CAMPOS = {
   },
   bdAfectada: {
     etapa: 'analisis', grupo: 'Riesgos y base de datos',
-    etiqueta: 'Â¿Afecta la base de datos?', tipo: 'booleano',
+    etiqueta: '¿Afecta la base de datos?', tipo: 'booleano',
   },
   planImplementacion: {
     etapa: 'analisis', grupo: 'Plan',

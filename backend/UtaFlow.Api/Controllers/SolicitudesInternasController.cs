@@ -79,6 +79,7 @@ public sealed class SolicitudesInternasController(
     // =========================================================
 
     [HttpPost]
+    [Authorize(Roles = "EXPERTO")]
     public async Task<IActionResult> Crear(
         [FromBody] NuevaSolicitudInternaRequest datos,
         CancellationToken ct
@@ -135,6 +136,7 @@ public sealed class SolicitudesInternasController(
             var creada = await repositorio.CrearAsync(
                 datos,
                 IdUsuario(),
+                Rol(),
                 ct
             );
 
@@ -260,7 +262,7 @@ public sealed class SolicitudesInternasController(
         {
             return Conflict(new
             {
-                mensaje = "La solicitud no admite evaluación técnica en su estado actual."
+                mensaje = "El análisis complementario solo puede agregarse a una solicitud de origen público que siga abierta. Las solicitudes del experto llevan su paquete técnico al comité en el mismo envío."
             });
         }
 
@@ -373,15 +375,28 @@ public sealed class SolicitudesInternasController(
 
             return Ok(resultado);
         }
-        catch (SqlException ex) when (
-            ex.Number is 50008 or 50009 or 51010
-        )
+        catch (SqlException ex) when (ex.Number == 50008)
         {
             return Conflict(new
             {
-                mensaje =
-                    "No puedes votar en esta solicitud o " +
-                    "no perteneces al comité activo."
+                codigo = "SOLICITUD_FUERA_DE_COMITE",
+                mensaje = "La solicitud ya no está en revisión del comité. Actualiza la bandeja y abre su estado actual."
+            });
+        }
+        catch (SqlException ex) when (ex.Number == 50009)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new
+            {
+                codigo = "MEMBRESIA_COMITE_INACTIVA",
+                mensaje = "La cuenta autenticada tiene rol COMITE, pero no figura como miembro activo. Pide al administrador que revise su membresía en Administración → Comité."
+            });
+        }
+        catch (SqlException ex) when (ex.Number == 51010)
+        {
+            return BadRequest(new
+            {
+                codigo = "VOTO_INVALIDO",
+                mensaje = "Selecciona aprobar, rechazar o solicitar modificación."
             });
         }
     }

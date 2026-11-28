@@ -192,8 +192,8 @@ export default function FormularioSolicitudInterna({
 
       <p className="text-muted">
         {experto
-          ? 'Registra una solicitud técnica con su clasificación, componentes, impacto y evidencias. Llega directo al comité y después puedes completar tu análisis.'
-          : 'Describe la propuesta, los sistemas afectados y los posibles riesgos. La propuesta llega directo al comité; el experto puede agregar su análisis técnico como apoyo.'}
+          ? 'Registra el contexto técnico y las evidencias una sola vez. La solicitud pasa directamente al comité; no tendrás que hacer una evaluación posterior de tu propio cambio.'
+          : 'Describe el cambio y el comité revisará su clasificación, riesgo y prioridad.'}
       </p>
 
       <form className="uf-form" onSubmit={onSubmit}>
@@ -218,14 +218,6 @@ export default function FormularioSolicitudInterna({
               <span>{new Date().toLocaleDateString('es-EC')}</span>
             </div>
 
-            <div>
-              <b>Analizador</b>
-              <span>
-                {experto
-                  ? 'Por registrar en la evaluación'
-                  : 'Pendiente de asignación'}
-              </span>
-            </div>
           </div>
 
           <label>
@@ -320,7 +312,13 @@ export default function FormularioSolicitudInterna({
 
         {/* 2. CLASIFICACIÓN */}
         <div className="uf-form-section">
-          <h3>2. Clasificación del cambio</h3>
+          <h3>2. Clasificación preliminar</h3>
+          {experto && (
+            <p className="text-muted small">
+              Son propuestas iniciales del solicitante experto. El comité
+              confirma o corrige el tipo y la prioridad antes de decidir.
+            </p>
+          )}
 
           <SelectorTarjetas
             titulo="Tipo de mantenimiento *"
@@ -338,7 +336,7 @@ export default function FormularioSolicitudInterna({
           )}
 
           <SelectorTarjetas
-            titulo="Tipo de cambio ITIL *"
+            titulo="Tipo de cambio ITIL propuesto *"
             opciones={TIPOS_ITIL}
             valor={datos.codigoTipoCambio}
             onChange={(v) =>
@@ -441,7 +439,7 @@ export default function FormularioSolicitudInterna({
           </p>
 
           <label>
-            Prioridad de la solicitud *
+              Prioridad sugerida *
             <select
               className="form-select"
               name="idPrioridad"
@@ -518,9 +516,83 @@ export default function FormularioSolicitudInterna({
           </div>
         </div>
 
-        {/* 6. EVIDENCIAS */}
+        {experto && (
+          <div className="uf-form-section">
+            <h3>6. Paquete técnico para el comité</h3>
+            <p className="text-muted small">
+              Incluye aquí lo que ya conoces del cambio. El comité lo revisa
+              y puede corregir la clasificación; no tendrás que volver a
+              calificar tu propia solicitud después de enviarla.
+            </p>
+
+            <Campo
+              titulo="Enfoque técnico propuesto"
+              nombre="especificacionTecnica"
+              valor={datos.especificacionTecnica}
+              onChange={onChange}
+              filas={4}
+              maxLength={4000}
+            />
+
+            <div className="uf-form-grid">
+              <label>
+                Horas estimadas de implementación
+                <input
+                  className="form-control"
+                  type="number"
+                  min="0"
+                  max="99999"
+                  step="0.5"
+                  name="horasEstimadas"
+                  value={datos.horasEstimadas}
+                  onChange={onChange}
+                />
+              </label>
+              <label className="uf-option-check">
+                <input
+                  type="checkbox"
+                  name="bdAfectada"
+                  checked={Boolean(datos.bdAfectada)}
+                  onChange={(e) => seleccionar('bdAfectada', e.target.checked)}
+                />
+                <span>Modifica datos o estructura de la base de datos</span>
+              </label>
+            </div>
+
+            <Campo
+              titulo="Plan de implementación y despliegue"
+              nombre="planRollout"
+              valor={datos.planRollout}
+              onChange={onChange}
+              maxLength={4000}
+            />
+            <Campo
+              titulo="Plan de reversión si falla"
+              nombre="planBackout"
+              valor={datos.planBackout}
+              onChange={onChange}
+              maxLength={4000}
+            />
+            <Campo
+              titulo="Pruebas que se ejecutarán"
+              nombre="planPruebas"
+              valor={datos.planPruebas}
+              onChange={onChange}
+              maxLength={4000}
+            />
+            <Campo
+              titulo="Criterios verificables para aceptar el cambio"
+              nombre="criteriosAceptacion"
+              valor={datos.criteriosAceptacion}
+              onChange={onChange}
+              maxLength={4000}
+            />
+          </div>
+        )}
+
+        {/* EVIDENCIAS */}
         <div className="uf-form-section">
-          <h3>6. Evidencias de la solicitud</h3>
+          <h3>{experto ? '7' : '6'}. Evidencias de la solicitud</h3>
 
           <p className="text-muted small">
             Puedes adjuntar hasta 3 capturas PNG/JPG o
@@ -574,7 +646,7 @@ export default function FormularioSolicitudInterna({
             {ocupado
               ? 'Registrando solicitud…'
               : experto
-                ? 'Registrar y continuar con evaluación'
+                ? 'Enviar solicitud al comité'
                 : 'Registrar propuesta de cambio'}
           </button>
         </div>
@@ -582,8 +654,8 @@ export default function FormularioSolicitudInterna({
         <p className="uf-hint">
           Las evidencias se subirán cuando la solicitud
           haya sido registrada correctamente.
-          El resultado final dependerá de la evaluación
-          técnica y de la decisión del comité.
+          El comité revisará la clasificación y los controles técnicos antes
+          de decidir.
         </p>
       </form>
     </section>

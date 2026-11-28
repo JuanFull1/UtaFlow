@@ -1,10 +1,10 @@
 
-const API = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '')
+const API = (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '')
 
 async function solicitar(ruta, opciones = {}) {
   if (!API) {
     throw new Error(
-      'Configura VITE_API_BASE_URL en .env.local.'
+      'No está configurada la dirección de la API. Revisa frontend/.env.local y reinicia Vite.'
     )
   }
 
@@ -22,9 +22,11 @@ async function solicitar(ruta, opciones = {}) {
         },
       }
     )
-  } catch {
+  } catch (error) {
+    if (opciones.signal?.aborted) throw error
     throw new Error(
-      'No se pudo conectar con la API. Verifica el backend.'
+      'No se pudo conectar con la API. Verifica que el backend esté iniciado y que VITE_API_BASE_URL apunte a él.',
+      { cause: error }
     )
   }
 
@@ -95,8 +97,9 @@ export async function adjuntarEvidencia(codigo, archivo) {
         cache: 'no-store',
       }
     )
-  } catch {
-    throw new Error('No se pudo subir el archivo.')
+  } catch (error) {
+    if (error?.name === 'AbortError') throw error
+    throw new Error('No se pudo subir el archivo.', { cause: error })
   }
 
   const resultado = await respuesta.json().catch(() => null)

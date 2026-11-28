@@ -77,6 +77,13 @@ const NUEVA_INICIAL = {
   costoEstimadoSolicitado: '',
   dependenciasPrevias: '',
   archivosSugeridos: '',
+  especificacionTecnica: '',
+  bdAfectada: false,
+  horasEstimadas: '',
+  planRollout: '',
+  planBackout: '',
+  planPruebas: '',
+  criteriosAceptacion: '',
 }
 
 // =====================================================
@@ -160,10 +167,14 @@ function comiteCiclo(s) {
 
 // Qué solicitudes esperan realmente al experto:
 // las devueltas y las que aÃºn no tienen su análisis.
-function expertoPendiente(s) {
+function expertoPendiente(s, idUsuario) {
   return (
-    ['ENVIADA', 'PENDIENTE_EXPERTO'].includes(s.estadoCodigo) ||
-    (s.estadoCodigo === 'EN_COMITE' && !s.tieneAnalisis) ||
+    s.estadoCodigo === 'PENDIENTE_EXPERTO' ||
+    (s.origen === 'PUBLICO' && s.estadoCodigo === 'ENVIADA') ||
+    (s.origen === 'PUBLICO' &&
+      s.estadoCodigo === 'EN_COMITE' &&
+      !s.tieneAnalisis &&
+      Number(s.idSolicitante) !== Number(idUsuario)) ||
     expertoCiclo(s)
   )
 }
@@ -393,7 +404,7 @@ export default function Authenticated() {
       const continuar = window.confirm(
         'Tienes información sin guardar. ' +
         'Si abres otra solicitud, se descartarán esos datos. ' +
-        'Â¿Deseas continuar?'
+        '¿Deseas continuar?'
       )
 
       if (!continuar) return
@@ -528,6 +539,18 @@ export default function Authenticated() {
         dependenciasPrevias: nueva.dependenciasPrevias.trim() || null,
         archivosSugeridos:
           experto ? nueva.archivosSugeridos.trim() || null : null,
+        especificacionTecnica:
+          experto ? nueva.especificacionTecnica.trim() || null : null,
+        bdAfectada: experto && nueva.bdAfectada,
+        horasEstimadas:
+          experto && nueva.horasEstimadas !== ''
+            ? Number(nueva.horasEstimadas)
+            : null,
+        planRollout: experto ? nueva.planRollout.trim() || null : null,
+        planBackout: experto ? nueva.planBackout.trim() || null : null,
+        planPruebas: experto ? nueva.planPruebas.trim() || null : null,
+        criteriosAceptacion:
+          experto ? nueva.criteriosAceptacion.trim() || null : null,
       })
 
       // No repetir este POST: la solicitud ya quedá registrada.
@@ -830,7 +853,11 @@ export default function Authenticated() {
   const estado = solicitud?.estadoCodigo
 
   const puedeAnalizar =
-    experto && requiereExperto(estado)
+    experto &&
+    requiereExperto(estado) &&
+    (estado === 'PENDIENTE_EXPERTO' ||
+      (solicitud?.origen === 'PUBLICO' &&
+        Number(solicitud?.idSolicitante) !== Number(usuario.id)))
 
   const puedeVotar =
     comite && requiereComite(estado)
@@ -848,7 +875,7 @@ export default function Authenticated() {
 
   const pendientes = solicitudes.filter((s) =>
     experto
-      ? expertoPendiente(s)
+      ? expertoPendiente(s, usuario.id)
       : requiereComite(s.estadoCodigo) || comiteCiclo(s) || s.estadoCodigo === 'APROBADA'
   ).length
 
@@ -867,7 +894,7 @@ export default function Authenticated() {
 
     if (filtroLista === 'pendientes') {
       return experto
-        ? expertoPendiente(s)
+        ? expertoPendiente(s, usuario.id)
         : requiereComite(s.estadoCodigo) || comiteCiclo(s) || s.estadoCodigo === 'APROBADA'
     }
 
@@ -893,8 +920,8 @@ export default function Authenticated() {
 
         <div className="uf-role">
           {experto
-            ? 'GESTIÓN TÉCNICA Â· EXPERTO'
-            : 'CONTROL DE CAMBIOS Â· COMITÉ'}
+            ? 'GESTIÓN TÉCNICA · EXPERTO'
+            : 'CONTROL DE CAMBIOS · COMITÉ'}
         </div>
 
         <nav aria-label="Menú de solicitudes">
@@ -925,7 +952,7 @@ export default function Authenticated() {
               : 'Bandeja del comité'}
           </button>
 
-          <button
+          {experto && <button
             type="button"
             className={
               vista === 'nueva' ? 'activo' : ''
@@ -935,7 +962,7 @@ export default function Authenticated() {
             {experto
               ? 'Nueva solicitud técnica'
               : 'Proponer un cambio'}
-          </button>
+          </button>}
 
           <button
             type="button"
@@ -1019,7 +1046,7 @@ export default function Authenticated() {
               {vista === 'detalle' && (
                 experto
                   ? 'Evaluación de la solicitud'
-                  : 'Revisión del comit+e'
+                  : 'Revisión del comité'
               )}
 
               {vista === 'issues' && 'Cambios'}
@@ -1062,7 +1089,7 @@ export default function Authenticated() {
         )}
 
         {cargando && (
-          <p>Cargando solicitudesâ€¦</p>
+          <p>Cargando solicitudes¦</p>
         )}
 
         {vista === 'reporte' && <ReporteEstado />}
@@ -1086,6 +1113,7 @@ export default function Authenticated() {
           <TableroEtapas
             solicitudes={solicitudes}
             experto={experto}
+            idUsuario={usuario.id}
             pendientes={pendientes}
             resueltas={resueltas}
             onAbrir={abrirSolicitud}
@@ -1210,7 +1238,7 @@ export default function Authenticated() {
                           disabled={ocupado}
                           onClick={() => abrirSolicitud(s.id)}
                         >
-                          {experto ? 'Evaluar' : 'Revisar'}
+                          {experto ? 'Abrir' : 'Revisar'}
                         </button>
                       </td>
                     </tr>
@@ -1268,7 +1296,7 @@ export default function Authenticated() {
                   className="btn btn-link px-0"
                   onClick={() => setVista('solicitudes')}
                 >
-                  â† Volver a la bandeja
+                   Volver a la bandeja
                 </button>
 
                 <div className="uf-detail-heading">
@@ -1437,6 +1465,12 @@ export default function Authenticated() {
               {experto && puedeAnalizar && (
                 <FormularioEtapa
                   etapa="analisis"
+                  titulo={estado === 'PENDIENTE_EXPERTO'
+                    ? 'Completar información solicitada por el comité'
+                    : 'Análisis técnico complementario'}
+                  responsable={estado === 'PENDIENTE_EXPERTO'
+                    ? 'Experto solicitante'
+                    : 'Experto que apoya una solicitud pública'}
                   deshabilitado={ocupado}
                   onEditar={() => setAnalisisEditado(true)}
                   valoresIniciales={{
@@ -1460,16 +1494,20 @@ export default function Authenticated() {
                 !puedeAnalizar &&
                 detalle.analisis && (
                 <section className="uf-card">
-                  <h2>Evaluación técnica registrada</h2>
+                  <h2>
+                    {solicitud.origen === 'EXPERTO'
+                      ? 'Paquete técnico presentado con la solicitud'
+                      : 'Evaluación técnica registrada'}
+                  </h2>
 
                   <p className="text-muted">
-                    El análisis está en modo de consulta
-                    porque la solicitud ya no está
-                    disponible para evaluación.
+                    {solicitud.origen === 'EXPERTO'
+                      ? 'Esta información se envió junto con la solicitud. El comité revisa la clasificación y toma la decisión.'
+                      : 'El análisis está en modo de consulta porque la solicitud ya no está disponible para evaluación.'}
                   </p>
 
                   <CampoLectura
-                    titulo="Experto responsable"
+                    titulo={solicitud.origen === 'EXPERTO' ? 'Preparado por' : 'Experto responsable'}
                     contenido={
                       detalle.analisis.nombreAnalista
                     }
@@ -1525,15 +1563,16 @@ export default function Authenticated() {
 
                   {!detalle.analisis ? (
                     <div className="alert alert-info">
-                      El experto todaví­a no agregá su análisis
-                      técnico. Puedes votar ahora; si lo agrega,
-                      aparecerá aquí como apoyo.
+                      {solicitud.origen === 'EXPERTO'
+                        ? 'El comité puede evaluar esta solicitud directamente. No se requiere que el experto solicitante emita un análisis separado.'
+                        : 'No hay un análisis técnico complementario. El comité puede pedir información o continuar con la evaluación.'}
                     </div>
                   ) : (
                     <>
                       <p className="text-muted">
-                        Revisa los resultados del experto
-                        antes de emitir tu voto.
+                        {solicitud.origen === 'EXPERTO'
+                          ? 'Revisa el paquete técnico que se presentó con la solicitud. La clasificación y la decisión corresponden al comité.'
+                          : 'Revisa el análisis técnico complementario antes de emitir tu voto.'}
                       </p>
 
                       <div className="uf-facts">

@@ -6,6 +6,8 @@ Desde esta carpeta:
 
 ```powershell
 npm install
+Copy-Item .env.example .env.local
+# Configura VITE_API_BASE_URL en .env.local si la API usa otra dirección
 npm run dev
 ```
 

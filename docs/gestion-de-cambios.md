@@ -4,8 +4,8 @@
 
 UtaFlow gestiona cambios de proyectos de software. El catálogo inicial deja activo EcuaRutas; sus componentes son elementos de configuración (CI) que pueden relacionarse para identificar dependencias. La información técnica detallada se incorpora según avanza la solicitud, no se exige al usuario final.
 
-- **Solicitante final:** registra proyecto, necesidad, motivo, prioridad y evidencia disponible. Puede indicar el componente si lo conoce. La solicitud llega directamente al comité.
-- **Experto:** revisa el problema, propone el tipo ITIL, impacto, riesgos, dependencias, pruebas, implementación y reversa. Su clasificación es una recomendación, no una decisión.
+- **Solicitante final:** registra proyecto, necesidad, motivo y evidencia disponible. Puede indicar el componente si lo conoce; no debe inventar riesgo, tipo ITIL ni prioridad técnica. La solicitud llega directamente al comité.
+- **Experto:** presenta la solicitud interna con contexto técnico, CI/módulo, riesgos, esfuerzo, pruebas, aceptación, despliegue y reversa cuando los conoce. El paquete se guarda con el primer envío. No emite una evaluación independiente de su propio cambio.
 - **Comité:** actualmente son Pablo Acuna (principal) y Lucia Mendez. Ambos evalúan y votan; con dos integrantes se requiere acuerdo de ambos. El principal formaliza la decisión colectiva. El comité puede corregir los datos de origen y técnicos mientras el cambio está en revisión, y esas ediciones quedan auditadas.
 - **Desarrollador asignado:** ejecuta el plan aprobado y cierra sus tareas con evidencia. El experto que envía el análisis no recibe automáticamente la implementación.
 - **Auditor:** consulta la bitácora y reportes; no modifica ni decide cambios.
@@ -15,14 +15,16 @@ Un cambio estándar debe tener un procedimiento repetible y previamente autoriza
 ## Flujo de control
 
 1. **Registro:** cada solicitud identifica un proyecto y describe necesidad, motivo, resultado esperado y afectación actual. El código de seguimiento del solicitante es privado.
-2. **Análisis experto:** completa solo la evaluación técnica, propone tipo/impacto, alcance, riesgos, plan de pruebas, criterios de aceptación, despliegue y reversa. No vuelve a copiar título, motivo ni descripción.
-3. **Corrección y votación del comité:** se completan clasificación, prioridad, urgencia, impacto, CI y datos faltantes; cada integrante registra su voto y justificación. No se cambia a aprobada/rechazada hasta que haya mayoría y el principal formalice el resultado. Con dos integrantes, eso exige dos votos coincidentes.
+2. **Enrutamiento:** solicitudes públicas e internas pasan directamente a `EN_COMITE`. El experto puede agregar análisis complementario a una solicitud pública; nunca se obliga al autor experto a volver a evaluar su propio cambio. Si el comité devuelve una solicitud para información, el solicitante experto completa solo lo pedido.
+3. **Clasificación y votación del comité:** el comité confirma o corrige tipo ITIL, prioridad, urgencia, impacto y CI; registra la razón de la clasificación y el voto individual. No se cambia a aprobada/rechazada hasta que haya mayoría y el principal formalice el resultado. Con dos integrantes activos, se requieren dos votos coincidentes. La cuenta debe tener rol `COMITE`, estar activa y figurar como miembro activo en Administración → Comité.
 4. **Asignación:** una vez aprobada se asigna experto/desarrollador y UtaFlow genera la rama. El comité define una lista ordenada de tareas (código, pruebas, BD, despliegue, documentación o revisión) con responsable.
 5. **Implementación:** solo el responsable puede iniciar. Cierra las tareas con una URL/evidencia o explicación de por qué no aplican. La transición a revisión se rechaza si quedan tareas pendientes.
 6. **PR y liberación:** registra PR, fusión, versión y etiqueta de release. La verificación automática del PR requiere el repositorio configurado. No se debe marcar la fusión como confirmada basándose solo en una URL.
 7. **Revisión posterior y cierre:** comité registra controles de auditoría, resultado exitoso/fallido/incompleto y evidencia. No se considera exitoso si no está fusionado; todo resultado no exitoso debe llevar comentario. Los rechazos y las cancelaciones son estados distintos.
 
 La práctica ITIL orienta el control, pero UtaFlow impone las reglas concretas anteriores mediante sus procedimientos SQL y estados. Si el proceso de EcuaRutas cambia, actualiza reglas y migración, no solo el texto del formulario.
+
+El formulario interno separa los datos que identifican el cambio de su paquete técnico. Título, necesidad, motivo, estado actual/deseado y CI identifican la solicitud; tipo de mantenimiento e ITIL son propuestas; esfuerzo, plan de implementación, reversa, pruebas y criterios de aceptación forman el paquete técnico. El comité tiene autoridad para corregir la clasificación. El usuario final no llena controles técnicos que no conoce.
 
 ## Identificadores y trabajo en Git
 
@@ -91,7 +93,7 @@ Sobre una base ya existente, no vuelvas a ejecutar el script inicial 01. Ejecuta
 }
 ```
 
-Para una base nueva, crea primero una base vacía y ejecuta el script 01 una sola vez; luego ejecuta del 02 al 15. Las migraciones 14 y 15 se aplicaron a la base local durante esta entrega. Si el servidor de otra instalación requiere otras credenciales o instancia, cambia solo los parámetros de conexión. Haz respaldo antes de ejecutar scripts en una base con información importante. Los scripts 14 y 15 son idempotentes; los scripts iniciales crean estructura y datos, por eso el instalador debe distinguir base nueva de actualización.
+Para una base nueva, crea primero una base vacía y ejecuta el script 01 una sola vez; luego ejecuta del 02 al 15. Las migraciones 14 y 15 se aplicaron a la base local durante la entrega anterior. El flujo directo se implementa en el script 08; si la base fue actualizada en otro orden o las solicitudes siguen naciendo como `ENVIADA`, vuelve a ejecutar `database/08_UtaFlow_ModulosYFlujoDirecto.sql` después del resto de scripts. Verifica en Administración → Usuarios que las dos cuentas acordadas aparezcan como integrantes activos del comité. No basta con que el rol visible sea `COMITE`: la API exige membresía activa.
 
 ## Límites actuales
 

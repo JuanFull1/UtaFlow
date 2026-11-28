@@ -66,7 +66,7 @@ public sealed class NuevaSolicitudInternaRequest
     [StringLength(300)]
     public string? UsuariosAfectados { get; set; }
 
-    [Range(typeof(decimal), "0", "9999999999.99")]
+    [DecimalRange("0", "9999999999.99")]
     public decimal? CostoEstimadoSolicitado { get; set; }
 
     [StringLength(1000)]
@@ -74,6 +74,28 @@ public sealed class NuevaSolicitudInternaRequest
 
     [StringLength(1000)]
     public string? ArchivosSugeridos { get; set; }
+
+    // Paquete técnico opcional que el experto presenta junto con su cambio.
+    // No equivale a una evaluación independiente ni incluye recomendación de voto.
+    [StringLength(4000)]
+    public string? EspecificacionTecnica { get; set; }
+
+    public bool BdAfectada { get; set; }
+
+    [DecimalRange("0", "99999")]
+    public decimal? HorasEstimadas { get; set; }
+
+    [StringLength(4000)]
+    public string? PlanRollout { get; set; }
+
+    [StringLength(4000)]
+    public string? PlanBackout { get; set; }
+
+    [StringLength(4000)]
+    public string? PlanPruebas { get; set; }
+
+    [StringLength(4000)]
+    public string? CriteriosAceptacion { get; set; }
 
 }
 
@@ -119,7 +141,7 @@ public sealed class EvaluacionInternaRequest
 
     public string? ArchivosPrevistos { get; set; }
 
-    [Range(typeof(decimal), "0", "9999999999.99")]
+    [DecimalRange("0", "9999999999.99")]
     public decimal? CostoEstimado { get; set; }
 
     [StringLength(30)]
@@ -172,6 +194,7 @@ public interface ISolicitudesInternasRepository
     Task<SolicitudInternaCreada> CrearAsync(
         NuevaSolicitudInternaRequest datos,
         int idUsuario,
+        string rol,
         CancellationToken ct
     );
     Task<bool> GuardarAnalisisAsync(

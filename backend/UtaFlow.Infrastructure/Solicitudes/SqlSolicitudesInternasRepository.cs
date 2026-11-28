@@ -26,6 +26,34 @@ public sealed partial class SqlSolicitudesInternasRepository(
         parametro.Value = valor ?? DBNull.Value;
     }
 
+    private static async Task<string?> SnapshotAnalisisAsync(
+        SqlConnection conexion,
+        SqlTransaction transaccion,
+        int idSolicitud,
+        CancellationToken ct
+    )
+    {
+        await using var comando = new SqlCommand(
+            """
+            SELECT EspecificacionTecnica, AnalisisImpacto,
+                   ServiciosAfectados, BdAfectada, HorasEstimadas,
+                   PlanRollout, PlanBackout, Sugerencia, Recomendacion,
+                   TipoCambioPropuesto, ComponentesTecnicos, Riesgos,
+                   PlanPruebas, CriteriosAceptacion, TipoMantenimiento,
+                   ComponentesAfectados, ArchivosPrevistos, CostoEstimado,
+                   AmbientePrevisto, EstrategiaDespliegue,
+                   ConsecuenciaNoHacer
+            FROM dbo.AnalisisTecnico
+            WHERE IdSolicitud=@Id
+            FOR JSON PATH, WITHOUT_ARRAY_WRAPPER;
+            """,
+            conexion,
+            transaccion
+        );
+        Parametro(comando, "@Id", SqlDbType.Int, idSolicitud);
+        return (string?)await comando.ExecuteScalarAsync(ct);
+    }
+
     private static async Task<List<Dictionary<string, object?>>> FilasAsync(
         SqlDataReader lector,
         CancellationToken ct
@@ -99,6 +127,7 @@ public sealed partial class SqlSolicitudesInternasRepository(
                 i.Identificador AS identificador,
                 s.Asunto AS asunto,
                 COALESCE(u.Nombre, s.SolicitanteNombre) AS solicitante,
+                s.IdSolicitante AS idSolicitante,
                 s.Origen AS origen,
                 e.Codigo AS estadoCodigo,
                 e.Nombre AS estado,
@@ -395,6 +424,7 @@ public sealed partial class SqlSolicitudesInternasRepository(
     public async Task<SolicitudInternaCreada> CrearAsync(
         NuevaSolicitudInternaRequest datos,
         int idUsuario,
+        string rol,
         CancellationToken ct
     )
     {
@@ -445,6 +475,46 @@ public sealed partial class SqlSolicitudesInternasRepository(
 
             idCreado = lector.GetInt32(
                 lector.GetOrdinal("IdSolicitud")
+            );
+        }
+
+        // Mantener el flujo de solicitudes internas en comité incluso si la
+        // base conserva una versión anterior de sp_CrearSolicitud (ENVIADA).
+        string? estadoInicial;
+        await using (var consultaEstado = new SqlCommand(
+            "SELECT e.Codigo FROM dbo.SolicitudCambio s " +
+            "INNER JOIN dbo.Estado e ON e.IdEstado=s.IdEstado " +
+            "WHERE s.IdSolicitud=@Id;",
+            conexion,
+            transaccion
+        ))
+        {
+            Parametro(consultaEstado, "@Id", SqlDbType.Int, idCreado);
+            estadoInicial = (string?)await consultaEstado.ExecuteScalarAsync(ct);
+        }
+
+        if (estadoInicial is "ENVIADA" or "PENDIENTE_EXPERTO")
+        {
+            await using var enviarComite = new SqlCommand(
+                "dbo.sp_CambiarEstado",
+                conexion,
+                transaccion
+            )
+            {
+                CommandType = CommandType.StoredProcedure
+            };
+            Parametro(enviarComite, "@IdSolicitud", SqlDbType.Int, idCreado);
+            Parametro(enviarComite, "@Codigo", SqlDbType.VarChar, "EN_COMITE", 20);
+            Parametro(enviarComite, "@IdUsuario", SqlDbType.Int, idUsuario);
+            Parametro(enviarComite, "@Actor", SqlDbType.NVarChar, rol, 150);
+            Parametro(enviarComite, "@Comentario", SqlDbType.NVarChar,
+                "Solicitud interna remitida directamente al comité.", 500);
+            await enviarComite.ExecuteNonQueryAsync(ct);
+        }
+        else if (estadoInicial != "EN_COMITE")
+        {
+            throw new InvalidOperationException(
+                "La solicitud interna no quedó en un estado válido para revisión del comité."
             );
         }
 
@@ -518,6 +588,91 @@ public sealed partial class SqlSolicitudesInternasRepository(
                 );
         }
 
+        if (rol == "EXPERTO")
+        {
+            await using var paqueteTecnico = new SqlCommand(
+                """
+                INSERT INTO dbo.AnalisisTecnico
+                (
+                    IdSolicitud, IdAnalista, EspecificacionTecnica,
+                    AnalisisImpacto, ServiciosAfectados, BdAfectada,
+                    HorasEstimadas, PlanRollout, PlanBackout, Sugerencia,
+                    TipoCambioPropuesto, ComponentesTecnicos, Riesgos,
+                    PlanPruebas, CriteriosAceptacion
+                )
+                VALUES
+                (
+                    @Id, @Analista, @Especificacion, @Impacto,
+                    @Servicios, @BdAfectada, @Horas, @Rollout, @Backout,
+                    @Sugerencia, @Tipo, @Componentes, @Riesgos,
+                    @Pruebas, @Criterios
+                );
+                """,
+                conexion,
+                transaccion
+            );
+            Parametro(paqueteTecnico, "@Id", SqlDbType.Int, idCreado);
+            Parametro(paqueteTecnico, "@Analista", SqlDbType.Int, idUsuario);
+            Parametro(paqueteTecnico, "@Especificacion", SqlDbType.NVarChar,
+                datos.EspecificacionTecnica, -1);
+            Parametro(paqueteTecnico, "@Impacto", SqlDbType.NVarChar,
+                datos.AfectacionActual, -1);
+            Parametro(paqueteTecnico, "@Servicios", SqlDbType.NVarChar,
+                datos.ModuloAfectado, 300);
+            Parametro(paqueteTecnico, "@BdAfectada", SqlDbType.Bit,
+                datos.BdAfectada);
+            Parametro(paqueteTecnico, "@Horas", SqlDbType.Decimal,
+                datos.HorasEstimadas);
+            paqueteTecnico.Parameters["@Horas"].Precision = 6;
+            paqueteTecnico.Parameters["@Horas"].Scale = 1;
+            Parametro(paqueteTecnico, "@Rollout", SqlDbType.NVarChar,
+                datos.PlanRollout, -1);
+            Parametro(paqueteTecnico, "@Backout", SqlDbType.NVarChar,
+                datos.PlanBackout, -1);
+            Parametro(paqueteTecnico, "@Sugerencia", SqlDbType.NVarChar,
+                datos.ComentariosAdicionales, -1);
+            var tipoPropuesto = datos.CodigoTipoCambio switch
+            {
+                "ESTANDAR" => "EST",
+                "EMERGENCIA" => "EME",
+                _ => "NOR"
+            };
+            Parametro(paqueteTecnico, "@Tipo", SqlDbType.VarChar,
+                tipoPropuesto, 20);
+            Parametro(paqueteTecnico, "@Componentes", SqlDbType.NVarChar,
+                datos.ComponentesAfectados, 600);
+            Parametro(paqueteTecnico, "@Riesgos", SqlDbType.NVarChar,
+                datos.RiesgosIniciales, -1);
+            Parametro(paqueteTecnico, "@Pruebas", SqlDbType.NVarChar,
+                datos.PlanPruebas, -1);
+            Parametro(paqueteTecnico, "@Criterios", SqlDbType.NVarChar,
+                datos.CriteriosAceptacion, -1);
+            await paqueteTecnico.ExecuteNonQueryAsync(ct);
+
+            var snapshot = await SnapshotAnalisisAsync(
+                conexion, transaccion, idCreado, ct
+            );
+            await using var eventoPaquete = new SqlCommand(
+                "dbo.sp_RegistrarEvento",
+                conexion,
+                transaccion
+            )
+            {
+                CommandType = CommandType.StoredProcedure
+            };
+            Parametro(eventoPaquete, "@IdUsuario", SqlDbType.Int, idUsuario);
+            Parametro(eventoPaquete, "@IdSolicitud", SqlDbType.Int, idCreado);
+            Parametro(eventoPaquete, "@Accion", SqlDbType.VarChar,
+                "PAQUETE_TECNICO_PRESENTADO", 40);
+            Parametro(eventoPaquete, "@Entidad", SqlDbType.VarChar,
+                "AnalisisTecnico", 40);
+            Parametro(eventoPaquete, "@Despues", SqlDbType.NVarChar,
+                snapshot, -1);
+            Parametro(eventoPaquete, "@Detalle", SqlDbType.NVarChar,
+                "Paquete técnico enviado junto con la solicitud al comité.", 1000);
+            await eventoPaquete.ExecuteNonQueryAsync(ct);
+        }
+
         await using var consulta = new SqlCommand(
             "SELECT CodigoSeguimiento FROM dbo.SolicitudCambio WHERE IdSolicitud = @Id;",
             conexion, transaccion
@@ -551,11 +706,30 @@ public sealed partial class SqlSolicitudesInternasRepository(
         await using var transaccion =
             (SqlTransaction)await conexion.BeginTransactionAsync(ct);
 
-        var actual = await EstadoAsync(
-            conexion, transaccion, idSolicitud, ct
-        );
+        (string Estado, string Origen)? actual;
+        await using (var consultaEstado = new SqlCommand(
+            """
+            SELECT e.Codigo, s.Origen
+            FROM dbo.SolicitudCambio s
+            INNER JOIN dbo.Estado e ON e.IdEstado = s.IdEstado
+            WHERE s.IdSolicitud = @Id;
+            """,
+            conexion,
+            transaccion
+        ))
+        {
+            Parametro(consultaEstado, "@Id", SqlDbType.Int, idSolicitud);
+            await using var lector = await consultaEstado.ExecuteReaderAsync(ct);
+            actual = await lector.ReadAsync(ct)
+                ? (lector.GetString(0), lector.GetString(1))
+                : null;
+        }
 
+        // Un experto no evalúa de forma independiente una solicitud propia.
+        // Puede apoyar una solicitud pública o responder a una devolución del comité.
         if (actual is null ||
+            (actual.Value.Origen != "PUBLICO" &&
+             actual.Value.Estado != "PENDIENTE_EXPERTO") ||
             actual.Value.Estado is not (
                 "ENVIADA" or "PENDIENTE_EXPERTO" or "EN_COMITE"
             ))
@@ -563,6 +737,10 @@ public sealed partial class SqlSolicitudesInternasRepository(
             await transaccion.RollbackAsync(ct);
             return false;
         }
+
+        var snapshotAntes = await SnapshotAnalisisAsync(
+            conexion, transaccion, idSolicitud, ct
+        );
 
         // Procedimiento original de evaluación.
         await using (var comando = new SqlCommand(
@@ -695,6 +873,36 @@ public sealed partial class SqlSolicitudesInternasRepository(
             await comando.ExecuteNonQueryAsync(ct);
         }
 
+        var snapshotDespues = await SnapshotAnalisisAsync(
+            conexion, transaccion, idSolicitud, ct
+        );
+        await using (var eventoAnalisis = new SqlCommand(
+            "dbo.sp_RegistrarEvento",
+            conexion,
+            transaccion
+        )
+        {
+            CommandType = CommandType.StoredProcedure
+        })
+        {
+            Parametro(eventoAnalisis, "@IdUsuario", SqlDbType.Int, idUsuario);
+            Parametro(eventoAnalisis, "@IdSolicitud", SqlDbType.Int, idSolicitud);
+            Parametro(eventoAnalisis, "@Accion", SqlDbType.VarChar,
+                snapshotAntes is null ? "ANALISIS_TECNICO_REGISTRADO" : "ANALISIS_TECNICO_ACTUALIZADO", 40);
+            Parametro(eventoAnalisis, "@Entidad", SqlDbType.VarChar,
+                "AnalisisTecnico", 40);
+            Parametro(eventoAnalisis, "@Antes", SqlDbType.NVarChar,
+                snapshotAntes, -1);
+            Parametro(eventoAnalisis, "@Despues", SqlDbType.NVarChar,
+                snapshotDespues, -1);
+            Parametro(eventoAnalisis, "@Detalle", SqlDbType.NVarChar,
+                actual.Value.Estado == "PENDIENTE_EXPERTO"
+                    ? "Información solicitada por el comité completada por el experto."
+                    : "Análisis técnico complementario registrado para una solicitud pública.",
+                1000);
+            await eventoAnalisis.ExecuteNonQueryAsync(ct);
+        }
+
         await transaccion.CommitAsync(ct);
         return true;
     }
@@ -713,9 +921,58 @@ public sealed partial class SqlSolicitudesInternasRepository(
         await using var conexion = Conexion();
         await conexion.OpenAsync(ct);
 
+        await using var transaccion =
+            (SqlTransaction)await conexion.BeginTransactionAsync(ct);
+
+        string? estado;
+        await using (var consulta = new SqlCommand(
+            """
+            SELECT e.Codigo
+            FROM dbo.SolicitudCambio s
+            INNER JOIN dbo.Estado e ON e.IdEstado=s.IdEstado
+            WHERE s.IdSolicitud=@Id;
+            """,
+            conexion,
+            transaccion
+        ))
+        {
+            Parametro(consulta, "@Id", SqlDbType.Int, idSolicitud);
+            await using var lector = await consulta.ExecuteReaderAsync(ct);
+            if (await lector.ReadAsync(ct))
+            {
+                estado = lector.GetString(0);
+            }
+            else
+            {
+                estado = null;
+            }
+        }
+
+        // Compatibilidad con solicitudes antiguas que todavía aparecen como
+        // ENVIADA. El flujo vigente las envía al comité; una solicitud devuelta
+        // para información (PENDIENTE_EXPERTO) sí debe esperar una respuesta.
+        if (estado == "ENVIADA")
+        {
+            await using var enviarComite = new SqlCommand(
+                "dbo.sp_CambiarEstado",
+                conexion,
+                transaccion
+            )
+            {
+                CommandType = CommandType.StoredProcedure
+            };
+            Parametro(enviarComite, "@IdSolicitud", SqlDbType.Int, idSolicitud);
+            Parametro(enviarComite, "@Codigo", SqlDbType.VarChar, "EN_COMITE", 20);
+            Parametro(enviarComite, "@IdUsuario", SqlDbType.Int, idUsuario);
+            Parametro(enviarComite, "@Comentario", SqlDbType.NVarChar,
+                "Solicitud interna remitida directamente al comité.", 500);
+            await enviarComite.ExecuteNonQueryAsync(ct);
+        }
+
         await using var comando = new SqlCommand(
             "dbo.sp_RegistrarVoto",
-            conexion
+            conexion,
+            transaccion
         )
         {
             CommandType = CommandType.StoredProcedure
@@ -733,25 +990,30 @@ public sealed partial class SqlSolicitudesInternasRepository(
         Parametro(comando, "@Comentario",
             SqlDbType.NVarChar, datos.Comentario, 500);
 
-        await using var lector = await comando.ExecuteReaderAsync(ct);
-
-        if (!await lector.ReadAsync(ct))
+        object resultado;
+        await using (var lector = await comando.ExecuteReaderAsync(ct))
         {
-            throw new InvalidOperationException(
-                "No se obtuvo el resultado del voto."
-            );
+            if (!await lector.ReadAsync(ct))
+            {
+                throw new InvalidOperationException(
+                    "No se obtuvo el resultado del voto."
+                );
+            }
+
+            resultado = new
+            {
+                decision = lector.IsDBNull(0)
+                    ? null
+                    : lector.GetString(0),
+                aprobar = lector.GetInt32(1),
+                rechazar = lector.GetInt32(2),
+                modificar = lector.GetInt32(3),
+                integrantes = lector.GetInt32(4)
+            };
         }
 
-        return new
-        {
-            decision = lector.IsDBNull(0)
-                ? null
-                : lector.GetString(0),
-            aprobar = lector.GetInt32(1),
-            rechazar = lector.GetInt32(2),
-            modificar = lector.GetInt32(3),
-            integrantes = lector.GetInt32(4)
-        };
+        await transaccion.CommitAsync(ct);
+        return resultado;
     }
 
     // =========================================================

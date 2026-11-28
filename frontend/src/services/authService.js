@@ -230,6 +230,9 @@ export async function apiAutenticada(ruta, opciones = {}) {
       signal,
     })
   } catch {
+    if (signal?.aborted) {
+      throw new AuthError('Solicitud cancelada.', 'CANCELLED')
+    }
     throw new AuthError(
       'No se pudo conectar con el servidor.',
       'NETWORK'
@@ -241,21 +244,25 @@ export async function apiAutenticada(ruta, opciones = {}) {
     throw new AuthError(expiredMessage, 'EXPIRED', 401)
   }
 
-  if (respuesta.status === 403) {
-    throw new AuthError(
-      'No tienes permisos para esta operación.',
-      'FORBIDDEN',
-      403
-    )
-  }
-
   if (!respuesta.ok) {
+    let mensajeServidor = ''
+    try {
+      const cuerpo = await respuesta.json()
+      if (typeof cuerpo?.mensaje === 'string') {
+        mensajeServidor = cuerpo.mensaje.trim()
+      }
+    } catch {
+      // Some endpoints return an empty body or non-JSON error response.
+    }
+
     throw new AuthError(
-      respuesta.status === 409
+      mensajeServidor || (respuesta.status === 409
         ? 'La solicitud cambió de estado. Actualiza la información.'
+        : respuesta.status === 403
+          ? 'No tienes permisos para esta operación.'
         : respuesta.status === 429
           ? 'Demasiados intentos. Prueba más tarde.'
-          : 'No se pudo completar la operación.',
+          : 'No se pudo completar la operación.'),
       'HTTP',
       respuesta.status
     )

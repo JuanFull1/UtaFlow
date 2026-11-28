@@ -13,8 +13,8 @@ const ETAPAS = [
   },
   {
     id: 'comite',
-    titulo: 'En comité · con análisis',
-    descripcion: 'El experto ya aportó su análisis',
+    titulo: 'En comité · con información técnica',
+    descripcion: 'La solicitud incluye contexto técnico complementario',
     coincide: (s) =>
       ['ENVIADA', 'EN_COMITE'].includes(s.estadoCodigo) &&
       s.tieneAnalisis,
@@ -48,14 +48,16 @@ const ETAPAS = [
   },
 ]
 
-function necesitaAccion(solicitud, experto) {
+function necesitaAccion(solicitud, experto, idUsuario) {
   if (experto) {
     return (
-      ['ENVIADA', 'PENDIENTE_EXPERTO'].includes(
-        solicitud.estadoCodigo
-      ) ||
-      (solicitud.estadoCodigo === 'EN_COMITE' &&
-        !solicitud.tieneAnalisis) ||
+      solicitud.estadoCodigo === 'PENDIENTE_EXPERTO' ||
+      (solicitud.origen === 'PUBLICO' &&
+        solicitud.estadoCodigo === 'ENVIADA') ||
+      (solicitud.origen === 'PUBLICO' &&
+        solicitud.estadoCodigo === 'EN_COMITE' &&
+        !solicitud.tieneAnalisis &&
+        Number(solicitud.idSolicitante) !== Number(idUsuario)) ||
       ['ASIGNADA', 'EN_IMPLEMENTACION'].includes(
         solicitud.estadoCodigo
       )
@@ -78,6 +80,7 @@ function ordenar(a, b) {
 export default function TableroEtapas({
   solicitudes = [],
   experto = false,
+  idUsuario,
   pendientes = 0,
   resueltas = 0,
   onAbrir,
@@ -92,7 +95,7 @@ export default function TableroEtapas({
 
     return solicitudes
       .filter((s) =>
-        !soloMiAccion || necesitaAccion(s, experto)
+        !soloMiAccion || necesitaAccion(s, experto, idUsuario)
       )
       .filter((s) => {
         if (!texto) return true
@@ -137,7 +140,7 @@ export default function TableroEtapas({
           <h2>Tablero de solicitudes</h2>
           <p>
             {experto
-              ? 'Revisa las solicitudes y aporta análisis técnico opcional.'
+              ? 'Tus solicitudes van directamente al comité. Puedes complementar una solicitud pública o responder si el comité pide información.'
               : 'Revisa, decide, corrige y asigna los cambios aprobados.'}
           </p>
         </div>
@@ -151,13 +154,13 @@ export default function TableroEtapas({
             Ver lista
           </button>
 
-          <button
+          {experto && <button
             type="button"
             className="btn btn-primary"
             onClick={onNueva}
           >
             + Nueva solicitud
-          </button>
+          </button>}
         </div>
       </section>
 

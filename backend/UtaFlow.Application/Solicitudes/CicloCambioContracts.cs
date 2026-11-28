@@ -88,5 +88,5 @@ public sealed class EditarSolicitudComiteRequest
     [StringLength(1000)] public string? RiesgosIniciales { get; set; }
     [StringLength(300)] public string? UsuariosAfectados { get; set; }
     [StringLength(1000)] public string? DependenciasPrevias { get; set; }
-    [Range(typeof(decimal), "0", "9999999999.99")] public decimal? CostoEstimadoSolicitado { get; set; }
+    [DecimalRange("0", "9999999999.99")] public decimal? CostoEstimadoSolicitado { get; set; }
 }
