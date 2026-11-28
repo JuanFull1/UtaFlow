@@ -1,6 +1,6 @@
-# Primera entrega: autenticación backend
+# Autenticación del backend
 
-Implementada en `feature/autenticacion-login`. El frontend, el esquema SQL, los datos y los procedimientos almacenados permanecen sin cambios. No se realizaron commits ni push.
+Referencia de los endpoints, configuración y límites de sesión usados por la aplicación UtaFlow.
 
 ## Comportamiento y separación de capas
 
@@ -84,7 +84,7 @@ La API escucha en `https://localhost:7003`; el perfil también publica HTTP en `
 
 En producción use un certificado SQL confiable, `Encrypt=True` o `Strict` y `TrustServerCertificate=False`. La API rechaza desactivar cifrado y solo admite omitir validación del certificado SQL en Development. Configure también un certificado HTTPS y el origen HTTPS real del frontend. Mantenga la clave JWT estable en un gestor de secretos; generar otra clave invalida todos los tokens anteriores. Para autenticación SQL, suministre usuario y contraseña mediante configuración secreta local o el gestor de secretos del despliegue, nunca en el repositorio.
 
-El frontend todavía no se integra ni se modifica. Su arranque existente es `cd frontend`, `npm install`, `npm run dev`. Cuando se integre, el origen de Vite deberá coincidir exactamente con `Cors__FrontendOrigin`.
+El frontend integrado se inicia con `cd frontend`, `npm install` y `npm run dev`. En `frontend/.env.local`, configura `VITE_API_BASE_URL=https://localhost:7003`; el origen de Vite debe coincidir exactamente con `Cors__FrontendOrigin`.
 
 ## Asignación de hashes de desarrollo
 
@@ -104,21 +104,17 @@ UPDATE dbo.Usuario SET ClaveHash = @Hash WHERE Correo = @Correo;
 
 No guardar contraseñas, hashes de cuentas reales ni tokens en scripts, capturas, archivos HTTP o commits. No se aceptan texto plano, marcadores `REEMPLAZAR_CON_HASH` ni hashes de otros formatos. La verificación admite Identity V3; esta entrega no actualiza automáticamente hashes antiguos cuando Identity recomienda recalcularlos.
 
-## Sesión y siguiente etapa
+## Sesión
 
-El backend devuelve un JWT de corta duración. La integración futura mantendrá el token en memoria, sin `localStorage`. Recargar o cerrar la pestaña requerirá iniciar sesión nuevamente; esta entrega no incluye refresh token ni restauración persistente.
+El backend devuelve un JWT de corta duración. El frontend mantiene el token en memoria, sin `localStorage`. Recargar o cerrar la pestaña requiere volver a iniciar sesión; no hay refresh token ni restauración persistente.
 
-El cierre de sesión del cliente consiste en descartar el token. No existe endpoint de logout ni revocación individual: una copia del token sigue vigente hasta su vencimiento, salvo que la cuenta sea desactivada, eliminada, cambie de rol o se rote la clave. La prueba de descarte verifica el acceso sin token; no equivale a una interfaz de cierre de sesión implementada.
+El cierre de sesión descarta el token del cliente. No existe endpoint de logout ni revocación individual: una copia sigue vigente hasta vencer, salvo que se desactive la cuenta o se rote la clave.
 
-No se implementaron formularios, rutas React, bienvenida, registro, recuperación ni dashboards. Se requiere revisar esta entrega antes de continuar con el frontend.
+## Solicitante público
 
-## Propuesta de migración futura para USUARIO_FINAL
+La persona que reporta una necesidad no requiere una cuenta. La solicitud queda marcada como `PUBLICO`, recibe un código privado de seguimiento y se envía al comité; el experto completa después la evaluación técnica. No hace falta crear un rol `USUARIO_FINAL` para ese flujo.
 
-No aplicada. El catálogo `Rol` ya admite el código, por lo que la migración mínima sería una inserción idempotente de `USUARIO_FINAL` en un script separado, conservando `EXPERTO`, `COMITE` y `ADMIN`. No necesita cambiar columnas ni crear cuentas.
-
-Antes de habilitar el rol, se debe aprobar cómo pasar del solicitante público sin sesión a una cuenta autenticada, definir permisos y actualizar la regla de acceso de Domain. **Dependencia pendiente:** `sp_CrearSolicitud` actualmente asigna origen `EXPERTO` a todo solicitante autenticado cuyo rol no sea `COMITE`; `SolicitudCambio.Origen` solo admite `PUBLICO`, `EXPERTO` y `COMITE`. Añadir el catálogo y permitir login sin resolver esa dependencia clasificaría incorrectamente a usuarios finales. La migración completa del flujo deberá decidir el origen compatible y sus permisos en otra entrega. Ningún procedimiento ni restricción se cambió aquí.
-
-## Pruebas y resultados de esta entrega
+## Verificaciones históricas de autenticación (2026-10-23)
 
 Ejecutadas el 23 de octubre de 2026:
 
@@ -128,7 +124,6 @@ Ejecutadas el 23 de octubre de 2026:
 - `AuthTool check-db`: conexión y consulta `Usuario`/`Rol` correctas. Requirió salir del sandbox para usar la identidad de Windows.
 - La consulta de catálogo local confirmó `EXPERTO` (dos cuentas), `COMITE` (tres cuentas), `ADMIN` (cero cuentas). Las cinco cuentas conservan el marcador de hash.
 - Auditoría NuGet de API y dependencias transitivas: sin vulnerabilidades conocidas reportadas por las fuentes consultadas.
-- Frontend: sin modificaciones y sin compilación en esta etapa.
 
 La suite HTTP usa `TestServer`, la misma configuración de API y un repositorio de usuarios en memoria, con contraseñas y claves generadas durante cada prueba. Verifica los tres roles, `/me`, exclusión de hashes, errores homogéneos de credenciales, usuario inactivo, hashes inválidos, JWT sin firma o algoritmo incorrecto, firma/fechas/emisor/audiencia/identidad inválidos, cambios de cuenta, CORS, validación de entrada, límite de intentos y descarte del token. Otras pruebas rechazan configuraciones inseguras. No se han presentado estas cuentas de prueba como usuarios reales de SQL Server.
 

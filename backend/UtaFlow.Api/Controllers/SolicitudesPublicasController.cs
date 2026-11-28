@@ -80,17 +80,12 @@ public sealed class SolicitudesPublicasController(
         {
             return BadRequest(new
             {
-                mensaje = "La prioridad seleccionada no existe."
+                mensaje = "El proyecto, componente o prioridad seleccionados ya no están disponibles."
             });
         }
-        catch (InvalidOperationException ex) when (
-            ex.Message == "Falta configurar el sistema interno 'Por clasificar'."
-        )
+        catch (InvalidOperationException ex)
         {
-            return StatusCode(503, new
-            {
-                mensaje = "El sistema no está configurado para recibir solicitudes públicas."
-            });
+            return BadRequest(new { mensaje = ex.Message });
         }
     }
 

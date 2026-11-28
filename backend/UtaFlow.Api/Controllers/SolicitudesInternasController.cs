@@ -174,6 +174,16 @@ public sealed class SolicitudesInternasController(
         if (id <= 0)
             return BadRequest();
 
+        // El formulario unificado usa los nombres del esquema de etapas.
+        datos.EspecificacionTecnica ??= datos.Especificacion;
+        datos.PlanRollout ??= datos.PlanImplementacion;
+        datos.PlanBackout ??= datos.PlanReversion;
+        datos.CodigoTipoCambio = datos.TipoCambioPropuesto switch
+        {
+            "EST" => "ESTANDAR", "NOR" => "NORMAL", "EME" => "EMERGENCIA",
+            _ => datos.CodigoTipoCambio
+        };
+
         if (datos.Recomendacion is not (
             "APROBAR" or "RECHAZAR" or "MODIFICAR"
         ))
@@ -230,8 +240,7 @@ public sealed class SolicitudesInternasController(
             datos.CostoEstimado is < 0 or > 9999999999.99m ||
             datos.IdImpacto is < 1 or > 3 ||
             datos.ServiciosAfectados?.Length > 300 ||
-            datos.ComponentesAfectados?.Length > 600 ||
-            datos.RamaGit?.Length > 150
+            datos.ComponentesAfectados?.Length > 600
         )
         {
             return BadRequest(new
@@ -261,56 +270,69 @@ public sealed class SolicitudesInternasController(
         });
     }
 
-    // =========================================================
-    // 5. ENVIAR AL COMITE
-    // SOLO EXPERTO
-    // POST /api/solicitudes-internas/{id}/enviar-comite
-    // =========================================================
+    // GET /api/solicitudes-internas/desarrolladores
+    [HttpGet("desarrolladores")]
+    [Authorize(Roles = "COMITE")]
+    public async Task<IActionResult> Desarrolladores(CancellationToken ct) =>
+        Ok(await repositorio.DesarrolladoresAsync(ct));
 
-    [HttpPost("{id:int}/enviar-comite")]
-    [Authorize(Roles = "EXPERTO")]
-    public async Task<IActionResult> EnviarAlComite(
+    // La rama se crea al asignar una solicitud ya aprobada.
+    [HttpPost("{id:int}/asignar")]
+    [Authorize(Roles = "COMITE")]
+    public async Task<IActionResult> Asignar(
         int id,
+        [FromBody] AsignacionRequest datos,
         CancellationToken ct
     )
     {
-        if (id <= 0)
-            return BadRequest();
+        if (id <= 0) return BadRequest();
+
+        var datosRama = await repositorio.ObtenerDatosRamaAsync(id, ct);
+        if (datosRama is null) return NotFound();
+
+        var emergencia = datosRama.TipoCodigo.StartsWith(
+            "EME", StringComparison.OrdinalIgnoreCase);
+        var rama = RamaGitBuilder.Construir(
+            datosRama.CodigoCambio, datosRama.Asunto, emergencia);
+
+        if (!RamaGitBuilder.Valida.IsMatch(rama))
+            return Conflict(new { mensaje = "No se pudo generar un nombre de rama válido." });
 
         try
         {
-            var enviado = await repositorio.EnviarAlComiteAsync(
-                id,
-                IdUsuario(),
-                ct
-            );
-
-            if (!enviado)
-            {
-                return Conflict(new
-                {
-                    mensaje =
-                        "La solicitud no puede enviarse. Completa y guarda " +
-                        "la recomendación, tipo de mantenimiento, impacto, " +
-                        "costo estimado y rama Git antes de continuar."
-                });
-            }
-
-            return Ok(new
-            {
-                mensaje = "Solicitud enviada al comité correctamente."
-            });
+            await repositorio.AsignarDesarrolladorAsync(
+                id, IdUsuario(), datos.IdDesarrollador, rama, ct);
+            return Ok(new { mensaje = $"Asignado. Rama creada: {rama}", ramaGit = rama });
         }
-        catch (SqlException ex) when (
-            ex.Number is 50006 or 50007
-        )
+        catch (SqlException ex) when (ex.Number is >= 53020 and <= 53023 or 2601 or 2627)
         {
-            return Conflict(new
-            {
-                mensaje =
-                    "La solicitud no está lista para el comité. " +
-                    "Guarda primero la evaluación técnica."
-            });
+            return Conflict(new { mensaje = ex.Message });
+        }
+    }
+
+    // El comité corrige los datos de clasificación de la solicitud.
+    [HttpPatch("{id:int}")]
+    [Authorize(Roles = "COMITE")]
+    public async Task<IActionResult> EditarComite(
+        int id,
+        [FromBody] EditarSolicitudComiteRequest datos,
+        CancellationToken ct
+    )
+    {
+        if (id <= 0) return BadRequest();
+        if (string.IsNullOrWhiteSpace(datos.Asunto) ||
+            string.IsNullOrWhiteSpace(datos.ModuloAfectado))
+            return BadRequest(new { mensaje = "Asunto y módulo son obligatorios." });
+
+        try
+        {
+            await repositorio.EditarSolicitudComiteAsync(
+                id, IdUsuario(), datos, ct);
+            return Ok(new { mensaje = "Solicitud corregida por el comité." });
+        }
+        catch (SqlException ex) when (ex.Number is >= 53010 and <= 53014 or 547)
+        {
+            return Conflict(new { mensaje = ex.Message });
         }
     }
 

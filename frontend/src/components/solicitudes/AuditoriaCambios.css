@@ -1,0 +1,29 @@
+.uf-audit-page { display: grid; gap: 1rem; }
+.uf-audit-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; align-items: end; }
+.uf-audit-filters label { display: grid; gap: .35rem; font-weight: 600; }
+.uf-audit-filter-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.uf-audit-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; }
+.uf-audit-kpis article { display: grid; gap: .35rem; padding: 1.1rem 1.25rem; border-radius: .8rem; background: #fff; border: 1px solid #e2e8f0; box-shadow: 0 3px 12px #0f172a0a; }
+.uf-audit-kpis span { color: #64748b; font-size: .9rem; }
+.uf-audit-kpis b { color: #173b68; font-size: 1.8rem; }
+.uf-audit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 1rem; }
+.uf-audit-chart { min-width: 0; padding: 1.2rem; border: 1px solid #e2e8f0; border-radius: .8rem; background: #fff; box-shadow: 0 3px 12px #0f172a0a; }
+.uf-audit-chart h3 { margin: 0 0 1rem; color: #173b68; font-size: 1.05rem; }
+.uf-audit-bar-row { display: grid; grid-template-columns: minmax(82px, 1fr) minmax(90px, 2fr) 2rem; gap: .6rem; align-items: center; margin: .7rem 0; }
+.uf-audit-bar-row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; }
+.uf-audit-track { height: .65rem; overflow: hidden; border-radius: 999px; background: #edf2f7; }
+.uf-audit-bar { height: 100%; min-width: 2px; border-radius: inherit; background: #2864a7; }
+.uf-audit-bar.verde { background: #198754; }
+.uf-audit-bar.violeta { background: #7654a5; }
+.uf-audit-bar-row b { text-align: right; font-size: .9rem; }
+.uf-audit-pie-card { display: grid; justify-items: center; }
+.uf-audit-pie-card h3 { justify-self: start; width: 100%; }
+.uf-audit-pie { width: 155px; aspect-ratio: 1; border: 10px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #e2e8f0; }
+.uf-audit-legend { display: grid; gap: .45rem; margin-top: 1rem; color: #475569; font-size: .9rem; }
+.uf-audit-legend span { display: flex; gap: .5rem; align-items: center; }
+.uf-audit-legend i { width: .7rem; height: .7rem; border-radius: 50%; }
+.uf-audit-legend i.rechazado { background: #dc3545; }
+.uf-audit-legend i.exitoso { background: #198754; }
+.uf-audit-legend i.otro { background: #64748b; }
+.uf-audit-table-wrap { min-width: 0; }
+.uf-audit-table-wrap .table { margin-bottom: 0; }

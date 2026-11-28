@@ -75,16 +75,20 @@ public sealed class NuevaSolicitudInternaRequest
     [StringLength(1000)]
     public string? ArchivosSugeridos { get; set; }
 
-    [StringLength(150)]
-    public string? RamaSugerida { get; set; }
 }
 
 public sealed record SolicitudInternaCreada(int Id, string Codigo);
 
 public sealed class EvaluacionInternaRequest
 {
+    public string? Especificacion { get; set; }
+    public string? TipoCambioPropuesto { get; set; }
+    public string? PlanImplementacion { get; set; }
+    public string? PlanReversion { get; set; }
     public string? EspecificacionTecnica { get; set; }
     public string? AnalisisImpacto { get; set; }
+    [StringLength(1000)] public string? JustificacionTipo { get; set; }
+    [StringLength(600)] public string? ComponentesTecnicos { get; set; }
 
     [StringLength(300)]
     public string? ServiciosAfectados { get; set; }
@@ -117,9 +121,6 @@ public sealed class EvaluacionInternaRequest
 
     [Range(typeof(decimal), "0", "9999999999.99")]
     public decimal? CostoEstimado { get; set; }
-
-    [StringLength(150)]
-    public string? RamaGit { get; set; }
 
     [StringLength(30)]
     public string? AmbientePrevisto { get; set; }
@@ -177,8 +178,16 @@ public interface ISolicitudesInternasRepository
         int idSolicitud, int idUsuario,
         EvaluacionInternaRequest datos, CancellationToken ct
     );
-    Task<bool> EnviarAlComiteAsync(
-        int idSolicitud, int idUsuario, CancellationToken ct
+    Task<IReadOnlyList<Dictionary<string, object?>>> DesarrolladoresAsync(CancellationToken ct);
+    Task<DatosRama?> ObtenerDatosRamaAsync(int idSolicitud, CancellationToken ct);
+    Task AsignarDesarrolladorAsync(
+        int idSolicitud, int idComite, int idDesarrollador, string ramaGit, CancellationToken ct
+    );
+    Task EditarSolicitudComiteAsync(
+        int idSolicitud, int idComite, EditarSolicitudComiteRequest datos, CancellationToken ct
+    );
+    Task<IReadOnlyList<Dictionary<string, object?>>> AuditoriaCambiosAsync(
+        FiltroAuditoria filtro, CancellationToken ct
     );
     Task<object> VotarAsync(
         int idSolicitud, int idUsuario,
@@ -215,4 +224,12 @@ public interface ISolicitudesInternasRepository
     );
     Task<IReadOnlyList<Dictionary<string, object?>>> ReporteEstadoAsync(CancellationToken ct);
     Task<string?> ObtenerIdentificadorBaseAsync(int idSolicitud, CancellationToken ct);
+    Task CrearTareaAsync(int idSolicitud, int idComite, CrearTareaRequest datos, CancellationToken ct);
+    Task CompletarTareaAsync(int idTarea, int idUsuario, CompletarTareaRequest datos, CancellationToken ct);
+    Task ConfirmarRamaAsync(int idSolicitud, int idUsuario, string rama, string pullRequestUrl, bool fusionada, CancellationToken ct);
+    Task CancelarCambioAsync(int idSolicitud, int idComite, string motivo, CancellationToken ct);
+    Task<IReadOnlyList<Dictionary<string, object?>>> ListarTareasAsync(int idSolicitud, CancellationToken ct);
+    Task<(int? IdImplementador, string? Rama)> ObtenerRamaAsignadaAsync(int idSolicitud, CancellationToken ct);
+    Task<IReadOnlyList<Dictionary<string, object?>>> ListarEventosAsync(FiltroEventos filtro, CancellationToken ct);
+    Task<IReadOnlyList<Dictionary<string, object?>>> ListarTrazabilidadAsync(FiltroCambios filtro, CancellationToken ct);
 }

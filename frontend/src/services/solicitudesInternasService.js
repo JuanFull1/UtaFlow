@@ -33,10 +33,21 @@ export const solicitudesInternasService = {
     })
   },
 
-  enviarAlComite(id) {
-    return apiAutenticada(`${BASE}/${id}/enviar-comite`, {
+  desarrolladores() {
+    return apiAutenticada(`${BASE}/desarrolladores`)
+  },
+
+  asignar(id, idDesarrollador) {
+    return apiAutenticada(`${BASE}/${id}/asignar`, {
       method: 'POST',
-      body: {},
+      body: { idDesarrollador },
+    })
+  },
+
+  editarComite(id, datos) {
+    return apiAutenticada(`${BASE}/${id}`, {
+      method: 'PATCH',
+      body: datos,
     })
   },
 
@@ -93,6 +104,35 @@ export const solicitudesInternasService = {
   reporteEstado() {
     return apiAutenticada(`${BASE}/reporte-estado`)
   },
+
+  auditoriaCambios(filtros = {}) {
+    const query = new URLSearchParams()
+    Object.entries(filtros).forEach(([key, value]) => {
+      if (value !== '' && value !== null && value !== undefined) {
+        query.set(key, value)
+      }
+    })
+    const suffix = query.size ? `?${query}` : ''
+    return apiAutenticada(`/api/auditoria/cambios${suffix}`)
+  },
+
+  auditoriaEventos(filtros = {}) {
+    const query = new URLSearchParams()
+    Object.entries(filtros).forEach(([key, value]) => { if (value !== '' && value != null) query.set(key, value) })
+    return apiAutenticada(`/api/auditoria/eventos${query.size ? `?${query}` : ''}`)
+  },
+
+  trazabilidadCambios(filtros = {}) {
+    const query = new URLSearchParams()
+    Object.entries(filtros).forEach(([key, value]) => { if (value !== '' && value != null) query.set(key, value) })
+    return apiAutenticada(`/api/auditoria/trazabilidad${query.size ? `?${query}` : ''}`)
+  },
+
+  tareas(id) { return apiAutenticada(`${BASE}/${id}/implementacion`) },
+  crearTarea(id, datos) { return apiAutenticada(`${BASE}/${id}/tareas`, { method: 'POST', body: datos }) },
+  completarTarea(idTarea, datos) { return apiAutenticada(`${BASE}/tareas/${idTarea}/completar`, { method: 'POST', body: datos }) },
+  confirmarRama(id, pullRequestUrl) { return apiAutenticada(`${BASE}/${id}/rama/confirmar`, { method: 'POST', body: { pullRequestUrl } }) },
+  cancelar(id, motivo) { return apiAutenticada(`${BASE}/${id}/cancelar`, { method: 'POST', body: { motivo } }) },
 
   formalizarDecision(id, datos) {
     return apiAutenticada(`${BASE}/${id}/decision-final`, {

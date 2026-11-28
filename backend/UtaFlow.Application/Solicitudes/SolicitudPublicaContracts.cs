@@ -16,7 +16,8 @@ public sealed class CrearSolicitudPublicaRequest
     [StringLength(150)]
     public string? EmpresaArea { get; set; }
 
-    // IdSistema se resuelve internamente en el repositorio.
+    [Range(1, int.MaxValue)]
+    public int IdSistema { get; set; }
 
     [StringLength(150)]
     public string? ModuloAfectado { get; set; }
@@ -38,8 +39,8 @@ public sealed class CrearSolicitudPublicaRequest
     [Required, StringLength(500)]
     public string Razon { get; set; } = "";
 
-    [Range(1, 255)]
-    public int IdPrioridad { get; set; }
+    [Range(1, 3)]
+    public int Urgencia { get; set; }
 
     [StringLength(1000)]
     public string? AfectacionActual { get; set; }
@@ -76,10 +77,17 @@ public record ModuloPublicoItem(
     string Nombre
 );
 
+public record TipoCambioPublicoItem(
+    int Id,
+    string Codigo,
+    string Nombre
+);
+
 public record CatalogosPublicosResponse(
     IReadOnlyList<CatalogoPublicoItem> Sistemas,
     IReadOnlyList<CatalogoPublicoItem> Prioridades,
-    IReadOnlyList<ModuloPublicoItem> Modulos
+    IReadOnlyList<ModuloPublicoItem> Modulos,
+    IReadOnlyList<TipoCambioPublicoItem> TiposCambio
 );
 
 public record MensajePublicoResponse(

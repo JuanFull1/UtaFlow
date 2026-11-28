@@ -28,8 +28,15 @@ internal static class CreateTestUser
                 "Falta la confirmacion explicita del entorno local de desarrollo.");
             var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__UtaFlow") ?? "";
             var settings = new SqlConnectionStringBuilder(connectionString);
+            var dataSource = settings.DataSource.Trim();
+            var instanceSeparator = dataSource.IndexOf('\\');
+            var serverName = instanceSeparator >= 0
+                ? dataSource[..instanceSeparator]
+                : dataSource;
+            var isLocalServer = new[] { "localhost", ".", "(local)", expectedMachine }
+                .Contains(serverName, StringComparer.OrdinalIgnoreCase);
             Require(settings.InitialCatalog == "UtaFlow" &&
-                new[] { "localhost", ".", "(local)", expectedMachine }.Contains(settings.DataSource, StringComparer.OrdinalIgnoreCase),
+                isLocalServer,
                 "Solo se admite la base UtaFlow de la instancia local confirmada.");
             var connections = new SqlConnectionFactory(connectionString, allowUntrustedCertificate: true);
             var repository = new SqlUsuarioRepository(connections);

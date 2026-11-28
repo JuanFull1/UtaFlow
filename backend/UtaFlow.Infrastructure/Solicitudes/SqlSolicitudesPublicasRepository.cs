@@ -28,6 +28,7 @@ public sealed class SqlSolicitudesPublicasRepository(
         var sistemas = new List<CatalogoPublicoItem>();
         var prioridades = new List<CatalogoPublicoItem>();
         var modulos = new List<ModuloPublicoItem>();
+        var tiposCambio = new List<TipoCambioPublicoItem>();
 
         await using var conexion = NuevaConexion();
         await conexion.OpenAsync(ct);
@@ -36,16 +37,22 @@ public sealed class SqlSolicitudesPublicasRepository(
             """
             SELECT IdSistema, Nombre
             FROM dbo.Sistema
+            WHERE Activo = 1
             ORDER BY Nombre;
 
             SELECT IdPrioridad, Nombre
             FROM dbo.Prioridad
             ORDER BY IdPrioridad;
 
-            SELECT IdModulo, IdSistema, Nombre
-            FROM dbo.ModuloSistema
-            WHERE Activo = 1
+            SELECT m.IdModulo, m.IdSistema, m.Nombre
+            FROM dbo.ModuloSistema m
+            JOIN dbo.Sistema s ON s.IdSistema=m.IdSistema AND s.Activo=1
+            WHERE m.Activo = 1
             ORDER BY IdSistema, Nombre;
+
+            SELECT IdTipoCambio, Codigo, Nombre
+            FROM dbo.TipoCambio
+            ORDER BY Nombre;
             """,
             conexion
         );
@@ -88,10 +95,19 @@ public sealed class SqlSolicitudesPublicasRepository(
             );
         }
 
+        await lector.NextResultAsync(ct);
+
+        while (await lector.ReadAsync(ct))
+        {
+            tiposCambio.Add(new TipoCambioPublicoItem(
+                lector.GetByte(0), lector.GetString(1), lector.GetString(2)));
+        }
+
         return new CatalogosPublicosResponse(
             sistemas,
             prioridades,
-            modulos
+            modulos,
+            tiposCambio
         );
     }
 
@@ -103,46 +119,25 @@ public sealed class SqlSolicitudesPublicasRepository(
         await using var conexion = NuevaConexion();
         await conexion.OpenAsync(ct);
 
-        // El usuario publico no necesita conocer el sistema.
-        // Se utiliza la categoria interna "Por clasificar".
-        int idSistemaPorClasificar;
-
-        await using (var obtenerSistema = new SqlCommand(
-            """
-            SELECT TOP (1) IdSistema
-            FROM dbo.Sistema
-            WHERE Nombre = @Nombre;
-            """,
-            conexion
-        ))
+        await using (var validarSistema = new SqlCommand(
+            "SELECT 1 FROM dbo.Sistema WHERE IdSistema=@Id AND Activo=1;", conexion))
         {
-            obtenerSistema.Parameters.Add(
-                "@Nombre", SqlDbType.NVarChar, 120
-            ).Value = "Por clasificar";
-
-            var resultado = await obtenerSistema.ExecuteScalarAsync(ct);
-
-            if (resultado is null || resultado == DBNull.Value)
-            {
-                throw new InvalidOperationException(
-                    "Falta configurar el sistema interno 'Por clasificar'."
-                );
-            }
-
-            idSistemaPorClasificar = Convert.ToInt32(resultado);
+            validarSistema.Parameters.Add("@Id", SqlDbType.Int).Value = s.IdSistema;
+            if (await validarSistema.ExecuteScalarAsync(ct) is null)
+                throw new InvalidOperationException("Selecciona un proyecto activo.");
         }
 
-        // Si eligio un modulo del catalogo, se toma su sistema.
-        var idSistemaSolicitud = idSistemaPorClasificar;
+        var idSistemaSolicitud = s.IdSistema;
         var moduloSolicitud = s.ModuloAfectado;
 
         if (s.IdModulo is not null)
         {
             await using var obtenerModulo = new SqlCommand(
                 """
-                SELECT TOP (1) IdSistema, Nombre
-                FROM dbo.ModuloSistema
-                WHERE IdModulo = @IdModulo AND Activo = 1;
+                SELECT TOP (1) m.IdSistema, m.Nombre
+                FROM dbo.ModuloSistema m
+                JOIN dbo.Sistema p ON p.IdSistema=m.IdSistema AND p.Activo=1
+                WHERE m.IdModulo = @IdModulo AND m.IdSistema=@IdSistema AND m.Activo = 1;
                 """,
                 conexion
             );
@@ -150,6 +145,7 @@ public sealed class SqlSolicitudesPublicasRepository(
             obtenerModulo.Parameters.Add(
                 "@IdModulo", SqlDbType.Int
             ).Value = s.IdModulo.Value;
+            obtenerModulo.Parameters.Add("@IdSistema", SqlDbType.Int).Value = s.IdSistema;
 
             await using (var lectorModulo =
                 await obtenerModulo.ExecuteReaderAsync(ct))
@@ -159,12 +155,28 @@ public sealed class SqlSolicitudesPublicasRepository(
                     idSistemaSolicitud = lectorModulo.GetInt32(0);
                     moduloSolicitud = lectorModulo.GetString(1);
                 }
+                else
+                {
+                    throw new InvalidOperationException("El elemento seleccionado no pertenece al proyecto activo.");
+                }
             }
         }
 
+        int idPrioridadInicial;
+        await using (var prioridadInicial = new SqlCommand(
+            "SELECT TOP (1) IdPrioridad FROM dbo.Prioridad WHERE Nombre=N'Media';", conexion))
+        {
+            var valor = await prioridadInicial.ExecuteScalarAsync(ct);
+            if (valor is null || valor == DBNull.Value)
+                throw new InvalidOperationException("Falta la prioridad inicial Media en el catálogo.");
+            idPrioridadInicial = Convert.ToInt32(valor);
+        }
+
+        await using var transaccion = conexion.BeginTransaction();
         await using var comando = new SqlCommand(
             "dbo.sp_CrearSolicitud",
-            conexion
+            conexion,
+            transaccion
         )
         {
             CommandType = CommandType.StoredProcedure
@@ -184,7 +196,7 @@ public sealed class SqlSolicitudesPublicasRepository(
 
         comando.Parameters.Add(
             "@IdPrioridad", SqlDbType.TinyInt
-        ).Value = (byte)s.IdPrioridad;
+        ).Value = (byte)idPrioridadInicial;
 
         comando.Parameters.Add(
             "@Razon", SqlDbType.NVarChar, 500
@@ -234,19 +246,27 @@ public sealed class SqlSolicitudesPublicasRepository(
                 TimeOnly.MinValue
             );
 
-        await using var lector =
-            await comando.ExecuteReaderAsync(ct);
-
-        if (!await lector.ReadAsync(ct))
+        int idSolicitud;
+        string codigo;
+        await using (var lector = await comando.ExecuteReaderAsync(ct))
         {
-            throw new InvalidOperationException(
-                "No se recibió el código de seguimiento."
-            );
+            if (!await lector.ReadAsync(ct))
+                throw new InvalidOperationException("No se recibió el código de seguimiento.");
+            idSolicitud = lector.GetInt32(lector.GetOrdinal("IdSolicitud"));
+            codigo = lector.GetString(lector.GetOrdinal("Codigo"));
         }
 
-        return lector.GetString(
-            lector.GetOrdinal("Codigo")
-        );
+        await using (var registrarUrgencia = new SqlCommand(
+            "UPDATE dbo.SolicitudCambio SET Urgencia=@Urgencia WHERE IdSolicitud=@Id;", conexion, transaccion))
+        {
+            registrarUrgencia.Parameters.Add("@Urgencia", SqlDbType.TinyInt).Value = (byte)s.Urgencia;
+            registrarUrgencia.Parameters.Add("@Id", SqlDbType.Int).Value = idSolicitud;
+            await registrarUrgencia.ExecuteNonQueryAsync(ct);
+        }
+
+        await transaccion.CommitAsync(ct);
+
+        return codigo;
     }
 
     public async Task<SeguimientoPublicoResponse?> ConsultarAsync(

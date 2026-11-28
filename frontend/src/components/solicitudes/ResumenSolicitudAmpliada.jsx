@@ -35,7 +35,6 @@ export default function ResumenSolicitudAmpliada({ solicitud }) {
     riesgos,
     solicitud.costoEstimadoSolicitado,
     solicitud.dependenciasPrevias,
-    solicitud.ramaSugerida,
     solicitud.archivosSugeridos,
   ].some((dato) => !vacio(dato))
 
@@ -85,11 +84,6 @@ export default function ResumenSolicitudAmpliada({ solicitud }) {
         <Campo
           nombre="Dependencias"
           dato={solicitud.dependenciasPrevias}
-        />
-
-        <Campo
-          nombre="Rama Git sugerida"
-          dato={solicitud.ramaSugerida}
         />
 
         <Campo

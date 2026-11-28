@@ -19,19 +19,36 @@ public sealed record ResultadoGitHub(
     string? Aviso
 );
 
+public sealed record EstadoPullRequest(bool Fusionado, string RamaOrigen, string Url);
+
 // Busca en GitHub los Pull Requests y commits que mencionan el identificador
 // de un cambio (por ejemplo ECR-RUT-0012). Solo lee información pública.
 public sealed class GitHubActividadService
 {
-    // Identificador base PROYECTO-ELEMENTO-NÚMERO, por ejemplo ECR-RUT-0012.
+    // Identificador estable de proyecto, CI y cambio, por ejemplo ECR-RUT-0012.
     private static readonly Regex CodigoValido =
-        new(@"^[A-Z0-9]{2,6}-[A-Z0-9]{2,6}-\d{4,10}$", RegexOptions.Compiled);
+        new(@"^[A-Z][A-Z0-9]{1,5}-[A-Z][A-Z0-9]{1,5}-\d{4,}$", RegexOptions.Compiled);
 
     private static readonly Regex RepoValido =
         new(@"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", RegexOptions.Compiled);
 
     private readonly HttpClient http;
     private readonly string repositorio;
+
+    public async Task<EstadoPullRequest?> ObtenerPullRequestAsync(string url, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(repositorio)) return null;
+        var m = Regex.Match(url, @"^https://github\.com/([^/]+/[^/]+)/pull/(\d+)/?$");
+        if (!m.Success || !string.Equals(m.Groups[1].Value, repositorio, StringComparison.OrdinalIgnoreCase))
+            return null;
+        using var respuesta = await http.GetAsync($"repos/{repositorio}/pulls/{m.Groups[2].Value}", ct);
+        if (!respuesta.IsSuccessStatusCode) return null;
+        using var doc = await JsonDocument.ParseAsync(await respuesta.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+        var root = doc.RootElement;
+        var fusionado = root.TryGetProperty("merged_at", out var fecha) && fecha.ValueKind == JsonValueKind.String;
+        var rama = root.GetProperty("head").GetProperty("ref").GetString() ?? "";
+        return new EstadoPullRequest(fusionado, rama, url);
+    }
 
     public GitHubActividadService(HttpClient http, IConfiguration configuracion)
     {
@@ -42,7 +59,7 @@ public sealed class GitHubActividadService
         repositorio = !string.IsNullOrWhiteSpace(configurado) &&
                       RepoValido.IsMatch(configurado)
             ? configurado
-            : "JuanFull1/UtaFlow";
+            : "";
 
         http.BaseAddress = new Uri("https://api.github.com/");
         http.Timeout = TimeSpan.FromSeconds(8);
@@ -66,6 +83,10 @@ public sealed class GitHubActividadService
         CancellationToken ct
     )
     {
+        if (string.IsNullOrWhiteSpace(repositorio))
+            return new ResultadoGitHub("Sin repositorio configurado", [],
+                "Configura el repositorio GitHub del proyecto para consultar PR y commits.");
+
         if (!CodigoValido.IsMatch(codigo))
         {
             return new ResultadoGitHub(

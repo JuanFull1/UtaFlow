@@ -9,7 +9,7 @@ import { descargarAdjuntoAutenticado } from '../../services/authService.js'
 
 import TableroEtapas from '../../components/solicitudes/TableroEtapas.jsx'
 import VistaAdjuntos from '../../components/solicitudes/VistaAdjuntos.jsx'
-import FormularioEvaluacion from '../../components/solicitudes/FormularioEvaluacion.jsx'
+import FormularioEtapa from '../../components/solicitudes/FormularioEtapa.jsx'
 import FormularioSolicitudInterna from '../../components/solicitudes/FormularioSolicitudInterna.jsx'
 import PanelLateralSolicitud from '../../components/solicitudes/PanelLateralSolicitud.jsx'
 import DecisionColectiva from '../../components/solicitudes/DecisionColectiva.jsx'
@@ -17,6 +17,8 @@ import CicloCambio from '../../components/solicitudes/CicloCambio.jsx'
 import ReporteEstado from '../../components/solicitudes/ReporteEstado.jsx'
 import TablaIssues from '../../components/solicitudes/TablaIssues.jsx'
 import ResumenSolicitudAmpliada from '../../components/solicitudes/ResumenSolicitudAmpliada.jsx'
+import PanelComiteCambios from '../../components/solicitudes/PanelComiteCambios.jsx'
+import AuditoriaCambios from '../../components/solicitudes/AuditoriaCambios.jsx'
 
 import './PanelSolicitudes.css'
 
@@ -44,12 +46,10 @@ const ANALISIS_INICIAL = {
   componentesAfectados: '',
   archivosPrevistos: '',
   costoEstimado: '',
-  ramaGit: '',
   ambientePrevisto: '',
   estrategiaDespliegue: '',
   consecuenciaNoHacer: '',
 }
-
 // =====================================================
 // ESTADOS INICIALES DE NUEVA SOLICITUD
 // =====================================================
@@ -77,7 +77,6 @@ const NUEVA_INICIAL = {
   costoEstimadoSolicitado: '',
   dependenciasPrevias: '',
   archivosSugeridos: '',
-  ramaSugerida: '',
 }
 
 // =====================================================
@@ -103,7 +102,6 @@ function prepararAnalisisDesdeSolicitud(detalle) {
       solicitud.componentesAfectados?.split(';').join(', ') || '',
     archivosPrevistos: solicitud.archivosSugeridos || '',
     costoEstimado: solicitud.costoEstimadoSolicitado ?? '',
-    ramaGit: solicitud.ramaSugerida || '',
     idImpacto: solicitud.idImpactoSolicitado ?? '',
     riesgos: solicitud.riesgosIniciales?.split(';').join('\n') || '',
     consecuenciaNoHacer: solicitud.consecuenciaNoHacer || '',
@@ -122,7 +120,7 @@ function prepararAnalisisDesdeSolicitud(detalle) {
 // =====================================================
 
 function fecha(valor) {
-  if (!valor) return '—'
+  if (!valor) return 'â€”'
 
   const resultado = new Date(valor)
 
@@ -133,7 +131,7 @@ function fecha(valor) {
 
 function valor(dato) {
   if (dato === null || dato === undefined || dato === '') {
-    return '—'
+    return 'â€”'
   }
 
   return String(dato)
@@ -143,8 +141,6 @@ function estadoFinal(codigo) {
   return ['APROBADA', 'RECHAZADA'].includes(codigo)
 }
 
-// El experto puede registrar su análisis mientras la solicitud
-// está en el comité (apoyo opcional) o si se la devolvieron.
 function requiereExperto(codigo) {
   return [
     'ENVIADA',
@@ -155,7 +151,7 @@ function requiereExperto(codigo) {
 
 // Etapas posteriores a la aprobación.
 function expertoCiclo(s) {
-  return ['APROBADA', 'EN_IMPLEMENTACION'].includes(s.estadoCodigo)
+  return ['ASIGNADA', 'EN_IMPLEMENTACION'].includes(s.estadoCodigo)
 }
 
 function comiteCiclo(s) {
@@ -163,7 +159,7 @@ function comiteCiclo(s) {
 }
 
 // Qué solicitudes esperan realmente al experto:
-// las devueltas y las que aún no tienen su análisis.
+// las devueltas y las que aÃºn no tienen su análisis.
 function expertoPendiente(s) {
   return (
     ['ENVIADA', 'PENDIENTE_EXPERTO'].includes(s.estadoCodigo) ||
@@ -324,17 +320,6 @@ export default function Authenticated() {
   // 3. ACTUALIZAR FORMULARIOS
   // =====================================================
 
-  function actualizarAnalisis(evento) {
-    const { name, value, type, checked } = evento.target
-
-    setAnalisis((anterior) => ({
-      ...anterior,
-      [name]: type === 'checkbox' ? checked : value,
-    }))
-
-    setAnalisisEditado(true)
-  }
-
   function actualizarNueva(evento) {
     const { name, value } = evento.target
 
@@ -358,7 +343,7 @@ export default function Authenticated() {
       archivo.size === 0 ||
       archivo.size > 5 * 1024 * 1024
     )) {
-      setError('Solo se permiten imágenes PNG/JPG y PDF de hasta 5 MB.')
+      setError('Solo se permiten imagenes PNG/JPG y PDF de hasta 5 MB.')
       return
     }
 
@@ -408,7 +393,7 @@ export default function Authenticated() {
       const continuar = window.confirm(
         'Tienes información sin guardar. ' +
         'Si abres otra solicitud, se descartarán esos datos. ' +
-        '¿Deseas continuar?'
+        'Â¿Deseas continuar?'
       )
 
       if (!continuar) return
@@ -466,7 +451,7 @@ export default function Authenticated() {
     try {
       const resultado = await operacion()
 
-      // La operación principal terminó correctamente.
+      // La operación principal terminÃ³ correctamente.
       // No confundir un error de actualización posterior
       // con un fallo del guardado.
       const texto = typeof mensajeCorrecto === 'function'
@@ -543,11 +528,9 @@ export default function Authenticated() {
         dependenciasPrevias: nueva.dependenciasPrevias.trim() || null,
         archivosSugeridos:
           experto ? nueva.archivosSugeridos.trim() || null : null,
-        ramaSugerida:
-          experto ? nueva.ramaSugerida.trim() || null : null,
       })
 
-      // No repetir este POST: la solicitud ya quedó registrada.
+      // No repetir este POST: la solicitud ya quedá registrada.
       const erroresArchivos = []
       for (const archivo of archivosNuevos) {
         try {
@@ -586,7 +569,7 @@ export default function Authenticated() {
         setFiltroLista('todas')
         setVista('solicitudes')
         setError(
-          'La solicitud se registró, pero no fue posible abrirla automáticamente. ' +
+          'La solicitud se registrá, pero no fue posible abrirla automáticamente. ' +
           'Puedes encontrarla en la bandeja.'
         )
       }
@@ -597,88 +580,16 @@ export default function Authenticated() {
     }
   }
 
-  // =====================================================
-  // 7. GUARDAR EVALUACION TECNICA
-  // =====================================================
-
-  async function guardarAnalisis(evento) {
-    evento.preventDefault()
-
+  async function guardarAnalisisUnificado(datos) {
     if (!detalle?.solicitud?.id) return
-
-    const correcto = await ejecutar(
-      () => api.guardarAnalisis(
-        detalle.solicitud.id,
-        {
-          ...analisis,
-
-          horasEstimadas:
-            analisis.horasEstimadas === '' ||
-            analisis.horasEstimadas === null
-              ? null
-              : Number(analisis.horasEstimadas),
-
-          costoEstimado:
-            analisis.costoEstimado === '' ||
-            analisis.costoEstimado === null
-              ? null
-              : Number(analisis.costoEstimado),
-
-          idImpacto:
-            analisis.idImpacto === '' ||
-            analisis.idImpacto === null
-              ? null
-              : Number(analisis.idImpacto),
-
-          tipoMantenimiento:
-            analisis.tipoMantenimiento || null,
-
-          ambientePrevisto:
-            analisis.ambientePrevisto || null,
-        }
-      ),
-      'Evaluación técnica guardada correctamente.'
-    )
-
-    if (correcto) {
-      setAnalisisEditado(false)
-    }
-  }
-
-  // =====================================================
-  // 8. ENVIAR EVALUACION AL COMITE
-  // =====================================================
-
-  async function enviarAlComite() {
-    if (!detalle?.solicitud?.id) return
-
-    if (analisisEditado) {
-      setError(
-        'Guarda los cambios pendientes de la evaluación ' +
-        'antes de enviarla al comité.'
-      )
-      return
-    }
-
-    if (
-      !analisis.tipoMantenimiento ||
-      !analisis.idImpacto ||
-      analisis.costoEstimado === '' ||
-      analisis.costoEstimado === null ||
-      !analisis.ramaGit?.trim() ||
-      !analisis.recomendacion
-    ) {
-      setError(
-        'Completa mantenimiento, impacto, costo estimado, ' +
-        'rama Git y recomendación antes de enviar al comité.'
-      )
-      return
-    }
-
-    await ejecutar(
-      () => api.enviarAlComite(detalle.solicitud.id),
-      'La solicitud fue enviada al comité.'
-    )
+    const idImpacto = { Bajo: 1, Medio: 2, Alto: 3 }[datos.impacto]
+    const correcto = await ejecutar(() => api.guardarAnalisis(detalle.solicitud.id, {
+      ...datos,
+      horasEstimadas: datos.horasEstimadas === '' ? null : Number(datos.horasEstimadas),
+      costoEstimado: datos.costoEstimado === '' ? null : Number(datos.costoEstimado),
+      idImpacto,
+    }), 'Análisis técnico guardado correctamente.')
+    if (correcto) setAnalisisEditado(false)
   }
 
   // =====================================================
@@ -698,9 +609,9 @@ export default function Authenticated() {
       ),
       (resultado) =>
         resultado.decision
-          ? `Existe mayoría provisional para: ${resultado.decision}. ` +
+          ? `Existe mayorí­a provisional para: ${resultado.decision}. ` +
             'El responsable principal debe formalizarla.'
-          : 'Voto registrado. El comité todavía no alcanza una mayoría.'
+          : 'Voto registrado. El comité todavía no alcanza una mayorí­a.'
     )
 
     if (correcto) {
@@ -748,7 +659,7 @@ export default function Authenticated() {
 
     if (!resultado) {
       setError(
-        'El comité todavía no alcanza una mayoría.'
+        'El comité todaví­a no alcanza una mayorí­a.'
       )
       return
     }
@@ -817,7 +728,7 @@ export default function Authenticated() {
         experto ? 'CLIENTE' : destino,
         observacion.trim()
       ),
-      'La solicitud de información se registró correctamente.'
+      'La solicitud de información se registrá correctamente.'
     )
 
     if (correcto) {
@@ -938,7 +849,7 @@ export default function Authenticated() {
   const pendientes = solicitudes.filter((s) =>
     experto
       ? expertoPendiente(s)
-      : requiereComite(s.estadoCodigo) || comiteCiclo(s)
+      : requiereComite(s.estadoCodigo) || comiteCiclo(s) || s.estadoCodigo === 'APROBADA'
   ).length
 
   const resueltas = solicitudes.filter((s) =>
@@ -957,7 +868,7 @@ export default function Authenticated() {
     if (filtroLista === 'pendientes') {
       return experto
         ? expertoPendiente(s)
-        : requiereComite(s.estadoCodigo) || comiteCiclo(s)
+        : requiereComite(s.estadoCodigo) || comiteCiclo(s) || s.estadoCodigo === 'APROBADA'
     }
 
     return true
@@ -982,8 +893,8 @@ export default function Authenticated() {
 
         <div className="uf-role">
           {experto
-            ? 'GESTIÓN TÉCNICA · EXPERTO'
-            : 'CONTROL DE CAMBIOS · COMITÉ'}
+            ? 'GESTIÓN TÉCNICA Â· EXPERTO'
+            : 'CONTROL DE CAMBIOS Â· COMITÉ'}
         </div>
 
         <nav aria-label="Menú de solicitudes">
@@ -1045,6 +956,16 @@ export default function Authenticated() {
           >
             Reporte de estado
           </button>
+
+          {comite && (
+            <button
+              type="button"
+              className={vista === 'auditoria' ? 'activo' : ''}
+              onClick={() => setVista('auditoria')}
+            >
+              Auditorí­a de cambios
+            </button>
+          )}
         </nav>
 
         <div className="uf-sidebar-footer">
@@ -1098,12 +1019,13 @@ export default function Authenticated() {
               {vista === 'detalle' && (
                 experto
                   ? 'Evaluación de la solicitud'
-                  : 'Revisión del comité'
+                  : 'Revisión del comit+e'
               )}
 
               {vista === 'issues' && 'Cambios'}
 
               {vista === 'reporte' && 'Reporte de estado'}
+              {vista === 'auditoria' && 'Auditorí­a de cambios'}
             </h1>
           </div>
 
@@ -1140,10 +1062,14 @@ export default function Authenticated() {
         )}
 
         {cargando && (
-          <p>Cargando solicitudes…</p>
+          <p>Cargando solicitudesâ€¦</p>
         )}
 
         {vista === 'reporte' && <ReporteEstado />}
+
+        {!cargando && comite && vista === 'auditoria' && (
+          <AuditoriaCambios />
+        )}
 
         {!cargando && vista === 'issues' && (
           <TablaIssues
@@ -1185,14 +1111,14 @@ export default function Authenticated() {
           <section className="uf-card">
             <h2>
               {experto
-                ? 'Solicitudes para revisión técnica'
-                : 'Solicitudes para decisión'}
+                ? 'Solicitudes para análisis técnico opcional'
+                : 'Solicitudes para decisión y asignación'}
             </h2>
 
             <p className="text-muted">
               {experto
-                ? 'Revisa las solicitudes recibidas, registra el análisis técnico y envíalas al comité.'
-                : 'Revisa las solicitudes evaluadas por un experto y registra tu voto.'}
+                ? 'El comité recibe directamente las solicitudes. Puedes agregar un análisis técnico como apoyo.'
+                : 'Revisa las solicitudes, registra los votos y asigna un desarrollador a los cambios aprobados.'}
             </p>
 
             <div className="d-flex flex-wrap gap-2 mb-4">
@@ -1342,12 +1268,12 @@ export default function Authenticated() {
                   className="btn btn-link px-0"
                   onClick={() => setVista('solicitudes')}
                 >
-                  ← Volver a la bandeja
+                  â† Volver a la bandeja
                 </button>
 
                 <div className="uf-detail-heading">
                   <div>
-                    <small>{solicitud.identificador || solicitud.codigo}</small>
+                    <small>{solicitud.codigoCambio || solicitud.identificador || solicitud.codigo}</small>
 
                     <h2>{solicitud.asunto}</h2>
 
@@ -1498,7 +1424,7 @@ export default function Authenticated() {
                     />
                     <small className="text-muted">
                       Solo el creador puede adjuntar evidencias mientras
-                      la solicitud esté enviada.
+                      la solicitud está enviada.
                     </small>
                   </div>
                 )}
@@ -1509,17 +1435,20 @@ export default function Authenticated() {
               ====================================== */}
 
               {experto && puedeAnalizar && (
-                <FormularioEvaluacion
-                  analisis={analisis}
-                  onChange={actualizarAnalisis}
-                  onGuardar={guardarAnalisis}
-                  onEnviar={enviarAlComite}
-                  ocupado={ocupado}
-                  guardado={Boolean(
-                    detalle.analisis?.recomendacion
-                  )}
-                  editado={analisisEditado}
-                  yaEnComite={estado === 'EN_COMITE'}
+                <FormularioEtapa
+                  etapa="analisis"
+                  deshabilitado={ocupado}
+                  onEditar={() => setAnalisisEditado(true)}
+                  valoresIniciales={{
+                    ...analisis,
+                    componentesTecnicos: analisis.componentesTecnicos || analisis.componentesAfectados || analisis.serviciosAfectados || '',
+                    especificacion: analisis.especificacionTecnica || '',
+                    tipoCambioPropuesto: analisis.tipoCambioPropuesto || ({ ESTANDAR: 'EST', NORMAL: 'NOR', EMERGENCIA: 'EME' }[analisis.codigoTipoCambio] || 'NOR'),
+                    impacto: analisis.impacto || ({ 1: 'Bajo', 2: 'Medio', 3: 'Alto' }[analisis.idImpacto] || ''),
+                    planImplementacion: analisis.planRollout || '',
+                    planReversion: analisis.planBackout || '',
+                  }}
+                  onEnviar={guardarAnalisisUnificado}
                 />
               )}
 
@@ -1574,12 +1503,6 @@ export default function Authenticated() {
                     }
                   />
 
-                  <CampoLectura
-                    titulo="Rama GitFlow"
-                    contenido={
-                      detalle.analisis.ramaGit
-                    }
-                  />
 
                   <CampoLectura
                     titulo="Recomendación"
@@ -1602,7 +1525,7 @@ export default function Authenticated() {
 
                   {!detalle.analisis ? (
                     <div className="alert alert-info">
-                      El experto todavía no agregó su análisis
+                      El experto todaví­a no agregá su análisis
                       técnico. Puedes votar ahora; si lo agrega,
                       aparecerá aquí como apoyo.
                     </div>
@@ -1695,10 +1618,6 @@ export default function Authenticated() {
                               'costoEstimado',
                             ],
                             [
-                              'Rama GitFlow',
-                              'ramaGit',
-                            ],
-                            [
                               'Ambiente previsto',
                               'ambientePrevisto',
                             ],
@@ -1744,7 +1663,7 @@ export default function Authenticated() {
                             titulo="Base de datos afectada"
                             contenido={
                               detalle.analisis.bdAfectada
-                                ? 'Sí'
+                                ? 'SÍ­'
                                 : 'No'
                             }
                           />
@@ -1759,8 +1678,19 @@ export default function Authenticated() {
                   COMITE: DECISION COLECTIVA
               ====================================== */}
 
+              {comite && (
+                <PanelComiteCambios
+                  key={solicitud.id}
+                  solicitud={solicitud}
+                  catalogos={catalogos}
+                  ocupado={ocupado}
+                  ejecutar={ejecutar}
+                />
+              )}
+
               <CicloCambio
                 solicitud={detalle.solicitud}
+                usuarioId={usuario.id}
                 versionPrevista={detalle.decisionComite?.versionPrevista}
                 experto={experto}
                 comite={comite}

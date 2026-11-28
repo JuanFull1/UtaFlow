@@ -24,10 +24,15 @@ public sealed partial class SqlSolicitudesInternasRepository
             SELECT
                 c.IdSolicitud,
                 c.FechaInicio,
+                c.IdImplementador AS IdImplementador,
                 impl.Nombre AS Implementador,
                 c.FechaImplementacion,
                 c.VersionLiberada,
+                c.TagRelease,
                 c.RamaGit,
+                c.RamaEstado,
+                c.PullRequestUrl,
+                c.FechaFusion,
                 c.EnlaceGit,
                 c.NotasImplementacion,
                 rev.Nombre AS Revisor,
@@ -103,7 +108,6 @@ public sealed partial class SqlSolicitudesInternasRepository
         Parametro(comando, "@IdSolicitud", SqlDbType.Int, idSolicitud);
         Parametro(comando, "@IdUsuario", SqlDbType.Int, idUsuario);
         Parametro(comando, "@VersionLiberada", SqlDbType.NVarChar, datos.VersionLiberada.Trim(), 50);
-        Parametro(comando, "@RamaGit", SqlDbType.NVarChar, datos.RamaGit?.Trim(), 150);
         Parametro(comando, "@EnlaceGit", SqlDbType.NVarChar, datos.EnlaceGit?.Trim(), 400);
         Parametro(comando, "@Notas", SqlDbType.NVarChar, datos.Notas?.Trim(), 2000);
 
@@ -175,7 +179,7 @@ public sealed partial class SqlSolicitudesInternasRepository
         await conexion.OpenAsync(ct);
 
         await using var comando = new SqlCommand(
-            "SELECT Base FROM dbo.vw_IdentificadorCambio WHERE IdSolicitud = @Id;",
+            "SELECT CodigoCambio FROM dbo.SolicitudCambio WHERE IdSolicitud = @Id;",
             conexion
         );
 

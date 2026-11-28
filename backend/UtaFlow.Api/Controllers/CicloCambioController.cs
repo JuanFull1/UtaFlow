@@ -37,7 +37,7 @@ public sealed class CicloCambioController(
             await accion();
             return Ok(new { mensaje = mensajeOk });
         }
-        catch (SqlException ex) when (ex.Number is >= 52001 and <= 52007)
+        catch (SqlException ex) when (ex.Number is >= 52001 and <= 52019)
         {
             return Conflict(new { mensaje = ex.Message });
         }

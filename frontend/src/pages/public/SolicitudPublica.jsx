@@ -15,11 +15,12 @@ const INICIAL = {
   correo: '',
   telefono: '',
   cooperativa: '',
+  idSistema: '',
   idModulo: '',
   asunto: '',
   descripcion: '',
   razon: '',
-  idPrioridad: '',
+  urgencia: '',
   afectacionActual: '',
   estadoDeseado: '',
   fechaLimite: '',
@@ -139,12 +140,13 @@ export default function SolicitudPublica() {
     }
 
     if (numero === 1) {
+      if (!datos.idSistema) e.idSistema = 'Selecciona el proyecto.'
       if (!datos.asunto.trim()) {
         e.asunto = 'Ponle un título corto a tu solicitud.'
       }
 
-      if (!datos.idPrioridad) {
-        e.idPrioridad = 'Indica qué tan urgente es.'
+      if (!datos.urgencia) {
+        e.urgencia = 'Indica qué tan urgente es.'
       }
 
       if (datos.descripcion.trim().length < 10) {
@@ -268,6 +270,7 @@ export default function SolicitudPublica() {
 
         telefono: datos.telefono.trim() || null,
         empresaArea: datos.cooperativa.trim() || null,
+        idSistema: Number(datos.idSistema),
         idModulo: datos.idModulo
           ? Number(datos.idModulo)
           : null,
@@ -276,7 +279,7 @@ export default function SolicitudPublica() {
         descripcion: datos.descripcion.trim(),
         razon: datos.razon.trim(),
 
-        idPrioridad: Number(datos.idPrioridad),
+        urgencia: Number(datos.urgencia),
 
         afectacionActual:
           datos.afectacionActual.trim() || null,
@@ -317,17 +320,15 @@ export default function SolicitudPublica() {
     }
   }
 
-  const sistemasConModulos = catalogos.sistemas.filter((sis) =>
-    catalogos.modulos.some((m) => m.idSistema === sis.id)
+  const modulosDelProyecto = catalogos.modulos.filter(
+    (m) => String(m.idSistema) === datos.idSistema
   )
 
   const moduloElegido = catalogos.modulos.find(
     (m) => String(m.id) === String(datos.idModulo)
   )?.nombre
 
-  const prioridadElegida = catalogos.prioridades.find(
-    (p) => String(p.id) === String(datos.idPrioridad)
-  )?.nombre
+  const urgenciaElegida = ({ 1: 'Baja', 2: 'Media', 3: 'Alta' })[datos.urgencia]
 
   async function copiar() {
     try {
@@ -594,10 +595,18 @@ export default function SolicitudPublica() {
                       />
                     </Campo>
 
+                    <Campo id="idSistema" etiqueta="Proyecto *" error={errores.idSistema}>
+                      <select id="campo-idSistema" className="form-select" name="idSistema" value={datos.idSistema}
+                        onChange={(evento) => setDatos((actuales) => ({ ...actuales, idSistema: evento.target.value, idModulo: '' }))}>
+                        <option value="">Selecciona el proyecto</option>
+                        {catalogos.sistemas.map((sistema) => <option key={sistema.id} value={sistema.id}>{sistema.nombre}</option>)}
+                      </select>
+                    </Campo>
+
                     <Campo
                       id="idModulo"
-                      etiqueta="¿En qué parte del sistema? (opcional)"
-                      ayuda="Si no estás seguro, déjalo así."
+                      etiqueta="¿Qué parte del proyecto afecta? (opcional)"
+                      ayuda="Si no conoces el componente, el comité lo identificará."
                     >
                       <select
                         id="campo-idModulo"
@@ -608,45 +617,28 @@ export default function SolicitudPublica() {
                       >
                         <option value="">No lo sé</option>
 
-                        {sistemasConModulos.map((sistema) => (
-                          <optgroup
-                            key={sistema.id}
-                            label={sistema.nombre}
-                          >
-                            {catalogos.modulos
-                              .filter(
-                                (m) => m.idSistema === sistema.id
-                              )
-                              .map((m) => (
-                                <option key={m.id} value={m.id}>
-                                  {m.nombre}
-                                </option>
-                              ))}
-                          </optgroup>
-                        ))}
+                        {modulosDelProyecto.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}
                       </select>
                     </Campo>
 
                     <Campo
-                      id="idPrioridad"
+                      id="urgencia"
                       etiqueta="¿Qué tan urgente es? *"
-                      error={errores.idPrioridad}
+                      error={errores.urgencia}
                     >
                       <select
-                        id="campo-idPrioridad"
+                        id="campo-urgencia"
                         className="form-select"
-                        name="idPrioridad"
-                        value={datos.idPrioridad}
+                        name="urgencia"
+                        value={datos.urgencia}
                         onChange={cambiar}
-                        aria-invalid={!!errores.idPrioridad}
+                        aria-invalid={!!errores.urgencia}
                       >
-                        <option value="">Selecciona</option>
+                        <option value="">Selecciona la urgencia</option>
 
-                        {catalogos.prioridades.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.nombre}
-                          </option>
-                        ))}
+                        <option value="1">Baja</option>
+                        <option value="2">Media</option>
+                        <option value="3">Alta</option>
                       </select>
                     </Campo>
 
@@ -804,12 +796,16 @@ export default function SolicitudPublica() {
                       <dd>{datos.asunto}</dd>
                     </div>
                     <div>
+                      <dt>Proyecto</dt>
+                      <dd>{catalogos.sistemas.find((s) => String(s.id) === datos.idSistema)?.nombre || 'No indicado'}</dd>
+                    </div>
+                    <div>
                       <dt>Parte del sistema</dt>
                       <dd>{moduloElegido || 'No indicado'}</dd>
                     </div>
                     <div>
                       <dt>Urgencia</dt>
-                      <dd>{prioridadElegida || '—'}</dd>
+                      <dd>{urgenciaElegida || '—'}</dd>
                     </div>
                     <div className="public-full">
                       <dt>Qué necesitas</dt>
@@ -878,7 +874,7 @@ export default function SolicitudPublica() {
                     className="btn btn-primary public-submit"
                     disabled={
                       enviando ||
-                      !catalogos.prioridades.length
+                      !catalogos.sistemas.length
                     }
                   >
                     {enviando

@@ -32,10 +32,10 @@ const ETAPAS = [
   },
   {
     id: 'aplicando',
-    titulo: 'Aprobadas · en ejecución',
-    descripcion: 'Por implementar, en implementación o en revisión',
+    titulo: 'Aprobadas · asignadas y en ejecución',
+    descripcion: 'Por asignar, en implementación o en revisión',
     coincide: (s) =>
-      ['APROBADA', 'EN_IMPLEMENTACION', 'EN_REVISION'].includes(
+      ['APROBADA', 'ASIGNADA', 'EN_IMPLEMENTACION', 'EN_REVISION'].includes(
         s.estadoCodigo
       ),
   },
@@ -56,13 +56,13 @@ function necesitaAccion(solicitud, experto) {
       ) ||
       (solicitud.estadoCodigo === 'EN_COMITE' &&
         !solicitud.tieneAnalisis) ||
-      ['APROBADA', 'EN_IMPLEMENTACION'].includes(
+      ['ASIGNADA', 'EN_IMPLEMENTACION'].includes(
         solicitud.estadoCodigo
       )
     )
   }
 
-  return ['EN_COMITE', 'EN_REVISION'].includes(solicitud.estadoCodigo)
+  return ['EN_COMITE', 'APROBADA', 'EN_REVISION'].includes(solicitud.estadoCodigo)
 }
 
 function ordenar(a, b) {
@@ -137,8 +137,8 @@ export default function TableroEtapas({
           <h2>Tablero de solicitudes</h2>
           <p>
             {experto
-              ? 'Revisa, analiza y envía los cambios al comité.'
-              : 'Consulta las evaluaciones y decide sobre los cambios.'}
+              ? 'Revisa las solicitudes y aporta análisis técnico opcional.'
+              : 'Revisa, decide, corrige y asigna los cambios aprobados.'}
           </p>
         </div>
 

@@ -52,6 +52,11 @@ if (
     return await CreateTestUser.RunAsync(ReadPassword);
 }
 
+if (args is ["create-test-committee-user"] && !Console.IsInputRedirected)
+{
+    return await CreateTestCommitteeUser.RunAsync(ReadPassword);
+}
+
 if (
     args is ["bootstrap-admin"] &&
     !Console.IsInputRedirected
@@ -64,7 +69,7 @@ if (args is not ["hash"] || Console.IsInputRedirected)
 {
     Console.Error.WriteLine(
         "Uso: UtaFlow.AuthTool hash | check-db | " +
-        "create-test-user | bootstrap-admin."
+        "create-test-user | create-test-committee-user | bootstrap-admin."
     );
 
     Console.Error.WriteLine(

@@ -87,10 +87,8 @@ export default function FormularioEvaluacion({
   analisis,
   onChange,
   onGuardar,
-  onEnviar,
   ocupado,
   guardado,
-  editado,
   yaEnComite = false,
 }) {
   function cambiarSeleccion(nombre, valor) {
@@ -259,18 +257,7 @@ export default function FormularioEvaluacion({
           />
 
           <div className="uf-form-grid">
-            <label>
-              Rama GitFlow sugerida
-              <input
-                className="form-control"
-                name="ramaGit"
-                maxLength={150}
-                value={analisis.ramaGit ?? ''}
-                onChange={onChange}
-                placeholder="feature/mejora-facturacion"
-              />
-            </label>
-
+            <p className="uf-hint mb-0">La rama se generar&aacute; cuando el comit&eacute; asigne un desarrollador.</p>
             <label>
               Estrategia de implementación
               <input
@@ -347,35 +334,14 @@ export default function FormularioEvaluacion({
           >
             {ocupado ? 'Guardando…' : 'Guardar evaluación'}
           </button>
-
-          {!yaEnComite && (
-            <button
-              type="button"
-              className="btn btn-outline-primary"
-              disabled={
-                ocupado ||
-                !guardado ||
-                editado
-              }
-              onClick={onEnviar}
-            >
-              Enviar al comité
-            </button>
-          )}
         </div>
 
         <p className="uf-hint">
           {yaEnComite
-            ? editado
-              ? 'Tienes cambios sin guardar. Guarda tu análisis para que el comité lo vea.'
-              : guardado
-                ? 'Tu análisis está guardado y el comité ya puede verlo. Puedes actualizarlo cuando quieras.'
-                : 'La solicitud ya está en el comité. Tu análisis es un apoyo opcional para su decisión.'
-            : editado
-              ? 'Tienes cambios sin guardar. Guarda la evaluación antes de enviarla.'
-              : guardado
-                ? 'La evaluación está guardada y puede enviarse al comité.'
-                : 'Primero guarda la evaluación técnica.'}
+            ? guardado
+              ? 'El análisis guardado es apoyo opcional para el comité.'
+              : 'El análisis técnico es opcional.'
+            : 'El análisis técnico es opcional para apoyar la revisión del comité.'}
         </p>
       </form>
     </section>

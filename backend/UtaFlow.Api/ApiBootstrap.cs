@@ -162,7 +162,8 @@ public static class ApiBootstrap
                     .WithMethods(
                         "GET",
                         "POST",
-                        "PUT"
+                        "PUT",
+                        "PATCH"
                     )
                     .WithHeaders(
                         "Content-Type",

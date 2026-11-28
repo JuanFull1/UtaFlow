@@ -95,6 +95,7 @@ public sealed partial class SqlSolicitudesInternasRepository(
             SELECT
                 s.IdSolicitud AS id,
                 s.CodigoSeguimiento AS codigo,
+                s.CodigoCambio AS codigoCambio,
                 i.Identificador AS identificador,
                 s.Asunto AS asunto,
                 COALESCE(u.Nombre, s.SolicitanteNombre) AS solicitante,
@@ -157,6 +158,7 @@ public sealed partial class SqlSolicitudesInternasRepository(
             SELECT
                 s.IdSolicitud AS id,
                 s.CodigoSeguimiento AS codigo,
+                s.CodigoCambio AS codigoCambio,
                 i.Identificador AS identificador,
                 i.Base AS identificadorBase,
                 s.Asunto AS asunto,
@@ -179,6 +181,10 @@ public sealed partial class SqlSolicitudesInternasRepository(
                 s.FechaDecision AS fechaDecision,
                 s.Ronda AS ronda,
                 s.IdSolicitante AS idSolicitante,
+                s.IdSistema AS idSistema,
+                s.IdModuloSistema AS idModuloSistema,
+                s.IdTipoCambio AS idTipoCambio,
+                s.IdPrioridad AS idPrioridad,
                 s.TipoMantenimiento AS tipoMantenimiento,
                 s.ComponentesAfectados AS componentesAfectados,
                 s.ComponentesAsociados AS componentesAsociados,
@@ -190,8 +196,7 @@ public sealed partial class SqlSolicitudesInternasRepository(
                 s.UsuariosAfectados AS usuariosAfectados,
                 s.CostoEstimadoSolicitado AS costoEstimadoSolicitado,
                 s.DependenciasPrevias AS dependenciasPrevias,
-                s.ArchivosSugeridos AS archivosSugeridos,
-                s.RamaSugerida AS ramaSugerida
+                s.ArchivosSugeridos AS archivosSugeridos
             FROM dbo.SolicitudCambio s
             INNER JOIN dbo.Estado e
                 ON e.IdEstado = s.IdEstado
@@ -228,7 +233,6 @@ public sealed partial class SqlSolicitudesInternasRepository(
                 a.ComponentesAfectados AS componentesAfectados,
                 a.ArchivosPrevistos AS archivosPrevistos,
                 a.CostoEstimado AS costoEstimado,
-                a.RamaGit AS ramaGit,
                 a.AmbientePrevisto AS ambientePrevisto,
                 a.EstrategiaDespliegue AS estrategiaDespliegue,
                 a.ConsecuenciaNoHacer AS consecuenciaNoHacer,
@@ -463,8 +467,7 @@ public sealed partial class SqlSolicitudesInternasRepository(
                 UsuariosAfectados = @Usuarios,
                 CostoEstimadoSolicitado = @Costo,
                 DependenciasPrevias = @Dependencias,
-                ArchivosSugeridos = @Archivos,
-                RamaSugerida = @Rama
+                ArchivosSugeridos = @Archivos
             WHERE IdSolicitud = @Id AND IdSolicitante = @Usuario;
             """, conexion, transaccion
         ))
@@ -509,9 +512,6 @@ public sealed partial class SqlSolicitudesInternasRepository(
                 SqlDbType.NVarChar, datos.DependenciasPrevias, 1000);
             Parametro(completar, "@Archivos",
                 SqlDbType.NVarChar, datos.ArchivosSugeridos, 1000);
-            Parametro(completar, "@Rama",
-                SqlDbType.NVarChar, datos.RamaSugerida, 150);
-
             if (await completar.ExecuteNonQueryAsync(ct) != 1)
                 throw new InvalidOperationException(
                     "No fue posible completar la solicitud interna."
@@ -584,13 +584,9 @@ public sealed partial class SqlSolicitudesInternasRepository(
                 SqlDbType.NVarChar,
                 datos.EspecificacionTecnica, -1);
 
-            Parametro(comando, "@AnalisisImpacto",
-                SqlDbType.NVarChar,
-                datos.AnalisisImpacto, -1);
-
-            Parametro(comando, "@ServiciosAfectados",
-                SqlDbType.NVarChar,
-                datos.ServiciosAfectados, 300);
+            Parametro(comando, "@ComponentesTecnicos", SqlDbType.NVarChar,
+                datos.ComponentesTecnicos ?? datos.ServiciosAfectados ?? datos.ComponentesAfectados, 600);
+            Parametro(comando, "@JustificacionTipo", SqlDbType.NVarChar, datos.JustificacionTipo, 1000);
 
             Parametro(comando, "@BdAfectada",
                 SqlDbType.Bit, datos.BdAfectada);
@@ -613,14 +609,25 @@ public sealed partial class SqlSolicitudesInternasRepository(
             Parametro(comando, "@Recomendacion",
                 SqlDbType.VarChar, datos.Recomendacion, 10);
 
-            Parametro(comando, "@CodigoTipoCambio",
-                SqlDbType.VarChar, datos.CodigoTipoCambio, 20);
+            var tipoPropuesto = datos.CodigoTipoCambio switch
+            {
+                "NORMAL" => "NOR", "ESTANDAR" => "EST", "EMERGENCIA" => "EME",
+                "NOR" or "EST" or "EME" => datos.CodigoTipoCambio, _ => null
+            };
+            Parametro(comando, "@CodigoTipoCambio", SqlDbType.VarChar, tipoPropuesto, 20);
 
             Parametro(comando, "@IdImpacto",
                 SqlDbType.TinyInt,
                 datos.IdImpacto.HasValue
                     ? (byte)datos.IdImpacto.Value
                     : null);
+
+            Parametro(comando, "@Riesgos", SqlDbType.NVarChar, datos.Riesgos, -1);
+            Parametro(comando, "@PlanPruebas", SqlDbType.NVarChar, datos.PlanPruebas, -1);
+            Parametro(comando, "@CriteriosAceptacion", SqlDbType.NVarChar, datos.CriteriosAceptacion, -1);
+            Parametro(comando, "@CostoEstimado", SqlDbType.Decimal, datos.CostoEstimado);
+            comando.Parameters["@CostoEstimado"].Precision = 12;
+            comando.Parameters["@CostoEstimado"].Scale = 2;
 
             await comando.ExecuteNonQueryAsync(ct);
         }
@@ -637,7 +644,6 @@ public sealed partial class SqlSolicitudesInternasRepository(
                 ComponentesAfectados = @ComponentesAfectados,
                 ArchivosPrevistos = @ArchivosPrevistos,
                 CostoEstimado = @CostoEstimado,
-                RamaGit = @RamaGit,
                 AmbientePrevisto = @AmbientePrevisto,
                 EstrategiaDespliegue = @EstrategiaDespliegue,
                 ConsecuenciaNoHacer = @ConsecuenciaNoHacer
@@ -675,9 +681,6 @@ public sealed partial class SqlSolicitudesInternasRepository(
             comando.Parameters["@CostoEstimado"].Precision = 12;
             comando.Parameters["@CostoEstimado"].Scale = 2;
 
-            Parametro(comando, "@RamaGit",
-                SqlDbType.NVarChar, datos.RamaGit, 150);
-
             Parametro(comando, "@AmbientePrevisto",
                 SqlDbType.NVarChar, datos.AmbientePrevisto, 30);
 
@@ -690,127 +693,6 @@ public sealed partial class SqlSolicitudesInternasRepository(
                 datos.ConsecuenciaNoHacer, 1000);
 
             await comando.ExecuteNonQueryAsync(ct);
-        }
-
-        await transaccion.CommitAsync(ct);
-        return true;
-    }
-
-    // =========================================================
-    // 5. ENVIAR SOLICITUD AL COMITE
-    // =========================================================
-
-    public async Task<bool> EnviarAlComiteAsync(
-        int idSolicitud,
-        int idUsuario,
-        CancellationToken ct
-    )
-    {
-        await using var conexion = Conexion();
-        await conexion.OpenAsync(ct);
-
-        await using var transaccion =
-            (SqlTransaction)await conexion.BeginTransactionAsync(ct);
-
-        var actual = await EstadoAsync(
-            conexion, transaccion, idSolicitud, ct
-        );
-
-        if (actual is null ||
-            actual.Value.Estado is not (
-                "ENVIADA" or "PENDIENTE_EXPERTO"
-            ))
-        {
-            await transaccion.RollbackAsync(ct);
-            return false;
-        }
-
-        // Punto 14: impedir evaluaciones incompletas.
-        await using (var verificar = new SqlCommand(
-            """
-            SELECT CASE
-                WHEN EXISTS (
-                    SELECT 1
-                    FROM dbo.AnalisisTecnico a
-                    INNER JOIN dbo.SolicitudCambio s
-                        ON s.IdSolicitud = a.IdSolicitud
-                    WHERE a.IdSolicitud = @Id
-                      AND a.Recomendacion IS NOT NULL
-                      AND NULLIF(
-                          LTRIM(RTRIM(a.TipoMantenimiento)), ''
-                      ) IS NOT NULL
-                      AND a.CostoEstimado IS NOT NULL
-                      AND s.IdImpacto IS NOT NULL
-                      AND NULLIF(
-                          LTRIM(RTRIM(a.RamaGit)), ''
-                      ) IS NOT NULL
-                )
-                THEN 1 ELSE 0
-            END;
-            """,
-            conexion,
-            transaccion
-        ))
-        {
-            Parametro(verificar, "@Id",
-                SqlDbType.Int, idSolicitud);
-
-            var completo = Convert.ToInt32(
-                await verificar.ExecuteScalarAsync(ct)
-            ) == 1;
-
-            if (!completo)
-            {
-                await transaccion.RollbackAsync(ct);
-                return false;
-            }
-        }
-
-        // Si la solicitud vuelve desde el comité,
-        // se crea una nueva ronda de revisión.
-        if (actual.Value.Estado == "PENDIENTE_EXPERTO")
-        {
-            await using var cambio = new SqlCommand(
-                "dbo.sp_CambiarEstado",
-                conexion,
-                transaccion
-            )
-            {
-                CommandType = CommandType.StoredProcedure
-            };
-
-            Parametro(cambio, "@IdSolicitud",
-                SqlDbType.Int, idSolicitud);
-
-            Parametro(cambio, "@Codigo",
-                SqlDbType.VarChar, "ENVIADA", 20);
-
-            Parametro(cambio, "@IdUsuario",
-                SqlDbType.Int, idUsuario);
-
-            Parametro(cambio, "@Comentario",
-                SqlDbType.NVarChar,
-                "El experto corrigió la evaluación técnica.", 500);
-
-            await cambio.ExecuteNonQueryAsync(ct);
-        }
-
-        await using (var enviar = new SqlCommand(
-            "dbo.sp_EnviarAComite",
-            conexion,
-            transaccion
-        )
-        {
-            CommandType = CommandType.StoredProcedure
-        })
-        {
-            Parametro(enviar, "@IdSolicitud",
-                SqlDbType.Int, idSolicitud);
-
-            Parametro(enviar, "@IdUsuario",
-                SqlDbType.Int, idUsuario);
-
-            await enviar.ExecuteNonQueryAsync(ct);
         }
 
         await transaccion.CommitAsync(ct);

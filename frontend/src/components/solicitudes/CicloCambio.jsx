@@ -22,7 +22,6 @@ const fecha = (valor) =>
 
 const IMPL_INICIAL = {
   versionLiberada: '',
-  ramaGit: '',
   enlaceGit: '',
   notas: '',
 }
@@ -41,6 +40,7 @@ const CIERRE_INICIAL = { resultado: '', comentario: '' }
 // Etapas 4 a 6 del ciclo ITIL: implementación, revisión y cierre.
 export default function CicloCambio({
   solicitud,
+  usuarioId,
   versionPrevista,
   experto,
   comite,
@@ -51,6 +51,12 @@ export default function CicloCambio({
   const id = solicitud.id
 
   const [ciclo, setCiclo] = useState(null)
+  const [tareas, setTareas] = useState([])
+  const [desarrolladores, setDesarrolladores] = useState([])
+  const [nuevaTarea, setNuevaTarea] = useState({ descripcion: '', tipo: 'CODIGO', idResponsable: '' })
+  const [evidencias, setEvidencias] = useState({})
+  const [noAplica, setNoAplica] = useState({})
+  const [pullRequestUrl, setPullRequestUrl] = useState('')
   const [impl, setImpl] = useState({
     ...IMPL_INICIAL,
     versionLiberada: versionPrevista || '',
@@ -64,12 +70,12 @@ export default function CicloCambio({
     let activo = true
 
     api
-      .ciclo(id)
+      .tareas(id)
       .then((datos) => {
-        if (activo) setCiclo(datos || null)
+        if (activo) { setCiclo(datos?.ciclo || null); setTareas(datos?.tareas || []) }
       })
       .catch(() => {
-        if (activo) setCiclo(null)
+        if (activo) { setCiclo(null); setTareas([]) }
       })
 
     return () => {
@@ -77,8 +83,15 @@ export default function CicloCambio({
     }
   }, [id, estado])
 
+  useEffect(() => {
+    if (!comite || estado !== 'ASIGNADA') return undefined
+    let activo = true
+    api.desarrolladores().then((items) => { if (activo) setDesarrolladores(items) }).catch(() => {})
+    return () => { activo = false }
+  }, [comite, estado])
+
   const enCiclo = [
-    'APROBADA',
+    'ASIGNADA',
     'EN_IMPLEMENTACION',
     'EN_REVISION',
     'CERRADA',
@@ -113,20 +126,22 @@ export default function CicloCambio({
 
   const revisado = Boolean(ciclo?.FechaRevision ?? ciclo?.fechaRevision)
   const v = (clave) => ciclo?.[clave] ?? ciclo?.[clave[0].toLowerCase() + clave.slice(1)]
+  const desarrolladorAsignado = Number(usuarioId) === Number(v('IdImplementador'))
+  const prFusionado = v('RamaEstado') === 'FUSIONADA'
 
   return (
     <section className="uf-card uf-ciclo">
       <h2>Implementación, revisión y cierre</h2>
 
       <ol className="uf-ciclo-pasos">
-        <li className={estado === 'APROBADA' ? 'actual' : 'hecho'}>
-          Aprobada
+        <li className={estado === 'ASIGNADA' ? 'actual' : 'hecho'}>
+          Aprobada y asignada
         </li>
         <li
           className={
             estado === 'EN_IMPLEMENTACION'
               ? 'actual'
-              : estado === 'APROBADA'
+              : estado === 'ASIGNADA'
                 ? ''
                 : 'hecho'
           }
@@ -147,19 +162,69 @@ export default function CicloCambio({
         <li className={estado === 'CERRADA' ? 'hecho' : ''}>Cierre</li>
       </ol>
 
+      <div className="uf-ciclo-bloque">
+        <h3>Rama de trabajo</h3>
+        <p>
+          Identificador: <b><code>{solicitud.identificadorBase || '—'}</code></b>
+          {v('RamaGit') && <> · rama <code>{v('RamaGit')}</code></>}
+        </p>
+      </div>
+
+      <div className="uf-ciclo-bloque">
+        <h3>Plan de implementación ({tareas.length})</h3>
+        <p className="text-muted small">El comité define el trabajo antes de iniciar. Cada tarea se cierra con evidencia o una justificación de que no aplica.</p>
+        {tareas.length > 0 ? <ul className="uf-ciclo-auditoria">{tareas.map((tarea) => {
+          const tid = tarea.IdTarea ?? tarea.idTarea
+          const responsable = Number(tarea.IdResponsable ?? tarea.idResponsable) === Number(usuarioId)
+          const estadoTarea = tarea.Estado ?? tarea.estado
+          const evidencia = tarea.Evidencia ?? tarea.evidencia
+          return <li key={tid}>
+            <b>{tarea.Tipo ?? tarea.tipo}</b> · {tarea.Descripcion ?? tarea.descripcion} — {tarea.Responsable ?? tarea.responsable} ({estadoTarea})
+            {evidencia && <> · <a href={evidencia} target="_blank" rel="noopener noreferrer">Evidencia</a></>}
+            {experto && responsable && estadoTarea === 'PENDIENTE' && estado === 'EN_IMPLEMENTACION' && <form className="uf-form-grid mt-2" onSubmit={(e) => { e.preventDefault(); ejecutar(() => api.completarTarea(tid, { evidencia: evidencias[tid]?.trim() || null, noAplica: Boolean(noAplica[tid]) }), noAplica[tid] ? 'Tarea marcada como no aplicable.' : 'Tarea completada.').then(() => api.tareas(id).then((data) => setTareas(data?.tareas || []))) }}>
+              <input className="form-control" value={evidencias[tid] || ''} onChange={(e) => setEvidencias((actual) => ({ ...actual, [tid]: e.target.value }))} placeholder={noAplica[tid] ? 'Justifica por qué no aplica' : 'Enlace o evidencia del trabajo'} required />
+              <label className="uf-option-check"><input type="checkbox" checked={Boolean(noAplica[tid])} onChange={(e) => setNoAplica((actual) => ({ ...actual, [tid]: e.target.checked }))} />No aplica</label>
+              <button className="btn btn-outline-primary" disabled={ocupado}>Completar</button>
+            </form>}
+          </li>
+        })}</ul> : <p className="uf-hint">Todavía no hay tareas definidas.</p>}
+        {comite && estado === 'ASIGNADA' && <form className="uf-form" onSubmit={(e) => { e.preventDefault(); ejecutar(() => api.crearTarea(id, { ...nuevaTarea, idResponsable: Number(nuevaTarea.idResponsable) }), 'Tarea agregada al plan.').then(() => api.tareas(id).then((data) => setTareas(data?.tareas || []))); setNuevaTarea({ descripcion: '', tipo: 'CODIGO', idResponsable: '' }) }}>
+          <label>Tarea<input className="form-control" minLength={5} maxLength={300} required value={nuevaTarea.descripcion} onChange={(e) => setNuevaTarea((d) => ({ ...d, descripcion: e.target.value }))} placeholder="Ej. Actualizar reglas de validación" /></label>
+          <div className="uf-form-grid">
+            <label>Tipo<select className="form-select" value={nuevaTarea.tipo} onChange={(e) => setNuevaTarea((d) => ({ ...d, tipo: e.target.value }))}>{[['CODIGO','Código'],['PRUEBA','Prueba'],['BD','Base de datos'],['DESPLIEGUE','Despliegue'],['DOCUMENTACION','Documentación'],['REVISION','Revisión']].map(([valor,texto]) => <option key={valor} value={valor}>{texto}</option>)}</select></label>
+            <label>Responsable<select className="form-select" required value={nuevaTarea.idResponsable} onChange={(e) => setNuevaTarea((d) => ({ ...d, idResponsable: e.target.value }))}><option value="">Selecciona un experto</option>{desarrolladores.map((persona) => <option key={persona.id} value={persona.id}>{persona.nombre}</option>)}</select></label>
+          </div>
+          <button className="btn btn-outline-primary" disabled={ocupado || !nuevaTarea.descripcion.trim()}>Agregar tarea</button>
+        </form>}
+      </div>
+
+      {experto && desarrolladorAsignado && estado === 'EN_IMPLEMENTACION' && (
+        <form className="uf-ciclo-bloque" onSubmit={(e) => {
+          e.preventDefault()
+          ejecutar(() => api.confirmarRama(id, pullRequestUrl.trim()), 'Pull Request verificado contra GitHub.')
+        }}>
+          <h3>Pull Request</h3>
+          {prFusionado ? <p>PR fusionado y verificado · {v('PullRequestUrl')}</p> : <>
+            <label>URL del PR<input className="form-control" type="url" required value={pullRequestUrl} onChange={(e) => setPullRequestUrl(e.target.value)} placeholder="https://github.com/organizacion/repositorio/pull/12" /></label>
+            <p className="text-muted small">La API comprueba que el PR pertenezca al repositorio configurado y que venga de la rama asignada. El repo de EcuaRutas aún debe configurarse.</p>
+            <button className="btn btn-outline-primary" disabled={ocupado}>Verificar PR</button>
+          </>}
+        </form>
+      )}
+
       {/* ---------- 1. Iniciar */}
-      {estado === 'APROBADA' && (
+      {estado === 'ASIGNADA' && (
         <>
           <p className="text-muted">
             El comité aprobó este cambio. El experto lo implementa y
             registra la versión que se libera.
           </p>
 
-          {experto ? (
+          {experto && desarrolladorAsignado ? (
             <button
               type="button"
               className="btn btn-primary"
-              disabled={ocupado}
+              disabled={ocupado || tareas.length === 0}
               onClick={() =>
                 ejecutar(
                   () => api.iniciarImplementacion(id),
@@ -179,7 +244,7 @@ export default function CicloCambio({
 
       {/* ---------- 2. Registrar implementación */}
       {estado === 'EN_IMPLEMENTACION' &&
-        (experto ? (
+        (experto && desarrolladorAsignado ? (
           <form
             onSubmit={(e) => {
               e.preventDefault()
@@ -188,7 +253,6 @@ export default function CicloCambio({
                 () =>
                   api.registrarImplementacion(id, {
                     versionLiberada: impl.versionLiberada.trim(),
-                    ramaGit: impl.ramaGit.trim() || null,
                     enlaceGit: impl.enlaceGit.trim() || null,
                     notas: impl.notas.trim() || null,
                   }),
@@ -215,17 +279,6 @@ export default function CicloCambio({
                 />
               </label>
 
-              <label>
-                Rama de Git
-                <input
-                  className="form-control"
-                  name="ramaGit"
-                  maxLength={150}
-                  value={impl.ramaGit}
-                  onChange={cambiar(setImpl)}
-                  placeholder="Ej. feature/horarios-rutas"
-                />
-              </label>
             </div>
 
             <label>
@@ -520,6 +573,7 @@ function ResumenImplementacion({ v }) {
       <h3>Implementación</h3>
       <p>
         Versión liberada: <b>{v('VersionLiberada')}</b>
+        {v('TagRelease') && <> · etiqueta <code>{v('TagRelease')}</code></>}
         {v('RamaGit') && <> · rama <code>{v('RamaGit')}</code></>}
       </p>
       <p>
