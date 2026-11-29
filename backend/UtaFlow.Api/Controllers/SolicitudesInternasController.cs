@@ -1,4 +1,5 @@
 
+using System.Data;
 using System.IdentityModel.Tokens.Jwt;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,9 +13,14 @@ namespace UtaFlow.Api.Controllers;
 [Route("api/solicitudes-internas")]
 public sealed class SolicitudesInternasController(
     ISolicitudesInternasRepository repositorio,
-    IWebHostEnvironment entorno
+    IWebHostEnvironment entorno,
+    IConfiguration configuracion
 ) : ControllerBase
 {
+    // =====================================================
+    // USUARIO AUTENTICADO
+    // =====================================================
+
     private int IdUsuario()
     {
         var valor = User.FindFirst(
@@ -24,24 +30,20 @@ public sealed class SolicitudesInternasController(
         if (!int.TryParse(valor, out var id) || id <= 0)
         {
             throw new UnauthorizedAccessException(
-                "Identidad inválida."
+                "Identidad del usuario invalida."
             );
         }
 
         return id;
     }
 
-    private string Rol()
-    {
-        return User.FindFirst("role")?.Value ?? "";
-    }
-
-    // =========================================================
-    // 1. LISTAR SOLICITUDES
-    // GET /api/solicitudes-internas
-    // =========================================================
+    // =====================================================
+    // 1. LISTADO GENERAL
+    // SOLO COMITE
+    // =====================================================
 
     [HttpGet]
+    [Authorize(Roles = "COMITE")]
     public async Task<IActionResult> Listar(
         CancellationToken ct
     )
@@ -51,12 +53,13 @@ public sealed class SolicitudesInternasController(
         return Ok(solicitudes);
     }
 
-    // =========================================================
-    // 2. OBTENER DETALLE COMPLETO
-    // GET /api/solicitudes-internas/{id}
-    // =========================================================
+    // =====================================================
+    // 2. DETALLE COMPLETO
+    // SOLO COMITE
+    // =====================================================
 
     [HttpGet("{id:int}")]
+    [Authorize(Roles = "COMITE")]
     public async Task<IActionResult> Detalle(
         int id,
         CancellationToken ct
@@ -65,18 +68,21 @@ public sealed class SolicitudesInternasController(
         if (id <= 0)
             return BadRequest();
 
-        var detalle = await repositorio.DetalleAsync(id, ct);
+        var detalle = await repositorio.DetalleAsync(
+            id,
+            ct
+        );
 
         return detalle is null
             ? NotFound()
             : Ok(detalle);
     }
 
-    // =========================================================
+    // =====================================================
     // 3. CREAR SOLICITUD INTERNA
-    // EXPERTO Y COMITE
-    // POST /api/solicitudes-internas
-    // =========================================================
+    // EXPERTO O COMITE
+    // VA DIRECTAMENTE A EN_COMITE MEDIANTE SQL 08
+    // =====================================================
 
     [HttpPost]
     public async Task<IActionResult> Crear(
@@ -103,7 +109,8 @@ public sealed class SolicitudesInternasController(
         {
             return BadRequest(new
             {
-                mensaje = "Selecciona un tipo de cambio ITIL válido."
+                mensaje =
+                    "Selecciona un tipo de cambio ITIL valido."
             });
         }
 
@@ -115,18 +122,22 @@ public sealed class SolicitudesInternasController(
         {
             return BadRequest(new
             {
-                mensaje = "Selecciona un sistema y una prioridad válidos."
+                mensaje =
+                    "Selecciona un sistema y una prioridad validos."
             });
         }
 
         if (datos.TipoMantenimiento is not (
-            "CORRECTIVO" or "ADAPTATIVO" or
-            "PERFECTIVO" or "PREVENTIVO"
+            "CORRECTIVO" or
+            "ADAPTATIVO" or
+            "PERFECTIVO" or
+            "PREVENTIVO"
         ))
         {
             return BadRequest(new
             {
-                mensaje = "Selecciona un tipo de mantenimiento válido."
+                mensaje =
+                    "Selecciona un tipo de mantenimiento valido."
             });
         }
 
@@ -144,7 +155,8 @@ public sealed class SolicitudesInternasController(
         {
             return BadRequest(new
             {
-                mensaje = "El sistema o la prioridad no existen."
+                mensaje =
+                    "El sistema o la prioridad no existen."
             });
         }
         catch (SqlException ex) when (
@@ -153,171 +165,28 @@ public sealed class SolicitudesInternasController(
         {
             return BadRequest(new
             {
-                mensaje = "No se pudo validar la solicitud interna."
-            });
-        }
-    }
-
-    // =========================================================
-    // 4. EVALUACION TECNICA DEL EXPERTO
-    // POST /api/solicitudes-internas/{id}/analisis
-    // =========================================================
-
-    [HttpPost("{id:int}/analisis")]
-    [Authorize(Roles = "EXPERTO")]
-    public async Task<IActionResult> GuardarAnalisis(
-        int id,
-        [FromBody] EvaluacionInternaRequest datos,
-        CancellationToken ct
-    )
-    {
-        if (id <= 0)
-            return BadRequest();
-
-        if (datos.Recomendacion is not (
-            "APROBAR" or "RECHAZAR" or "MODIFICAR"
-        ))
-        {
-            return BadRequest(new
-            {
-                mensaje = "Selecciona una recomendación válida."
-            });
-        }
-
-        if (datos.CodigoTipoCambio is not (
-            "NORMAL" or "ESTANDAR" or "EMERGENCIA"
-        ))
-        {
-            return BadRequest(new
-            {
-                mensaje = "Tipo de cambio ITIL inválido."
-            });
-        }
-
-        if (
-            !string.IsNullOrWhiteSpace(datos.TipoMantenimiento) &&
-            datos.TipoMantenimiento is not (
-                "CORRECTIVO" or
-                "ADAPTATIVO" or
-                "PERFECTIVO" or
-                "PREVENTIVO"
-            )
-        )
-        {
-            return BadRequest(new
-            {
-                mensaje = "Tipo de mantenimiento no válido."
-            });
-        }
-
-        if (
-            !string.IsNullOrWhiteSpace(datos.AmbientePrevisto) &&
-            datos.AmbientePrevisto is not (
-                "DESARROLLO" or
-                "PRUEBAS" or
-                "PRODUCCION"
-            )
-        )
-        {
-            return BadRequest(new
-            {
-                mensaje = "Ambiente previsto no válido."
-            });
-        }
-
-        if (
-            datos.HorasEstimadas is < 0 or > 99999 ||
-            datos.CostoEstimado is < 0 or > 9999999999.99m ||
-            datos.IdImpacto is < 1 or > 3 ||
-            datos.ServiciosAfectados?.Length > 300 ||
-            datos.ComponentesAfectados?.Length > 600 ||
-            datos.RamaGit?.Length > 150
-        )
-        {
-            return BadRequest(new
-            {
-                mensaje = "Revisa los valores de la evaluación técnica."
-            });
-        }
-
-        var guardado = await repositorio.GuardarAnalisisAsync(
-            id,
-            IdUsuario(),
-            datos,
-            ct
-        );
-
-        if (!guardado)
-        {
-            return Conflict(new
-            {
-                mensaje = "La solicitud no admite evaluación técnica en su estado actual."
-            });
-        }
-
-        return Ok(new
-        {
-            mensaje = "Evaluación técnica guardada correctamente."
-        });
-    }
-
-    // =========================================================
-    // 5. ENVIAR AL COMITE
-    // SOLO EXPERTO
-    // POST /api/solicitudes-internas/{id}/enviar-comite
-    // =========================================================
-
-    [HttpPost("{id:int}/enviar-comite")]
-    [Authorize(Roles = "EXPERTO")]
-    public async Task<IActionResult> EnviarAlComite(
-        int id,
-        CancellationToken ct
-    )
-    {
-        if (id <= 0)
-            return BadRequest();
-
-        try
-        {
-            var enviado = await repositorio.EnviarAlComiteAsync(
-                id,
-                IdUsuario(),
-                ct
-            );
-
-            if (!enviado)
-            {
-                return Conflict(new
-                {
-                    mensaje =
-                        "La solicitud no puede enviarse. Completa y guarda " +
-                        "la recomendación, tipo de mantenimiento, impacto, " +
-                        "costo estimado y rama Git antes de continuar."
-                });
-            }
-
-            return Ok(new
-            {
-                mensaje = "Solicitud enviada al comité correctamente."
-            });
-        }
-        catch (SqlException ex) when (
-            ex.Number is 50006 or 50007
-        )
-        {
-            return Conflict(new
-            {
                 mensaje =
-                    "La solicitud no está lista para el comité. " +
-                    "Guarda primero la evaluación técnica."
+                    "No se pudo validar la solicitud interna."
             });
         }
     }
 
-    // =========================================================
-    // 6. VOTO INDIVIDUAL DEL COMITE
-    // POST /api/solicitudes-internas/{id}/voto
-    // =========================================================
+    // =====================================================
+    // NOTA SOBRE LA EVALUACION ANTIGUA
+    //
+    // Ya no se exponen:
+    //
+    // POST /{id}/analisis
+    // POST /{id}/enviar-comite
+    //
+    // No se necesita evaluacion previa del experto.
+    // Las solicitudes nacen directamente EN_COMITE.
+    // =====================================================
+
+    // =====================================================
+    // 4. VOTO INDIVIDUAL
+    // SOLO COMITE
+    // =====================================================
 
     [HttpPost("{id:int}/voto")]
     [Authorize(Roles = "COMITE")]
@@ -336,7 +205,7 @@ public sealed class SolicitudesInternasController(
         {
             return BadRequest(new
             {
-                mensaje = "Selecciona un voto válido."
+                mensaje = "Selecciona un voto valido."
             });
         }
 
@@ -359,16 +228,15 @@ public sealed class SolicitudesInternasController(
             {
                 mensaje =
                     "No puedes votar en esta solicitud o " +
-                    "no perteneces al comité activo."
+                    "no perteneces al comite activo."
             });
         }
     }
 
-    // =========================================================
-    // 7. FORMALIZAR LA DECISION COLECTIVA
-    // SOLO RESPONSABLE PRINCIPAL DEL COMITE
-    // POST /api/solicitudes-internas/{id}/decision-final
-    // =========================================================
+    // =====================================================
+    // 5. FORMALIZAR DECISION COLECTIVA
+    // SOLO COMITE
+    // =====================================================
 
     [HttpPost("{id:int}/decision-final")]
     [Authorize(Roles = "COMITE")]
@@ -387,7 +255,7 @@ public sealed class SolicitudesInternasController(
         {
             return BadRequest(new
             {
-                mensaje = "Selecciona un resultado válido."
+                mensaje = "Selecciona un resultado valido."
             });
         }
 
@@ -399,7 +267,7 @@ public sealed class SolicitudesInternasController(
             return BadRequest(new
             {
                 mensaje =
-                    "La justificación colectiva debe tener " +
+                    "La justificacion debe tener " +
                     "al menos 10 caracteres."
             });
         }
@@ -412,7 +280,7 @@ public sealed class SolicitudesInternasController(
             return BadRequest(new
             {
                 mensaje =
-                    "Indica la versión en la que se incluirá el cambio."
+                    "Indica la version prevista para el cambio."
             });
         }
 
@@ -434,26 +302,48 @@ public sealed class SolicitudesInternasController(
         {
             var mensaje = ex.Number switch
             {
-                51020 => "El resultado de la decisión no es válido.",
-                51021 => "La justificación colectiva es obligatoria.",
-                51022 => "Debes indicar la versión prevista.",
-                51023 => "Solo el responsable principal puede formalizar la decisión.",
-                51024 => "La solicitud ya no está en revisión del comité.",
-                51025 => "La decisión de esta ronda ya fue registrada.",
-                51026 => "El comité todavía no alcanza la mayoría necesaria.",
-                _ => "No se pudo registrar la decisión del comité."
+                51020 =>
+                    "El resultado no es valido.",
+
+                51021 =>
+                    "La justificacion es obligatoria.",
+
+                51022 =>
+                    "Debes indicar la version prevista.",
+
+                51023 =>
+                    "Solo el responsable principal puede formalizar.",
+
+                51024 =>
+                    "La solicitud ya no esta en comite.",
+
+                51025 =>
+                    "La decision de esta ronda ya existe.",
+
+                51026 =>
+                    "Todavia no se alcanza la mayoria.",
+
+                _ =>
+                    "No se pudo registrar la decision."
             };
 
             return Conflict(new { mensaje });
         }
     }
 
-    // =========================================================
-    // 8. SOLICITAR INFORMACION O CORRECCIONES
-    // POST /api/solicitudes-internas/{id}/devolver
-    // =========================================================
+    // =====================================================
+    // 6. SOLICITAR ACLARACIONES
+    // SOLO COMITE
+    //
+    // PUBLICO  -> CLIENTE
+    // EXPERTO  -> EXPERTO (autor de la solicitud)
+    //
+    // Nunca se deriva una solicitud publica
+    // al experto para revision.
+    // =====================================================
 
     [HttpPost("{id:int}/devolver")]
+    [Authorize(Roles = "COMITE")]
     public async Task<IActionResult> Devolver(
         int id,
         [FromBody] DevolucionInternaRequest datos,
@@ -471,14 +361,88 @@ public sealed class SolicitudesInternasController(
             return BadRequest(new
             {
                 mensaje =
-                    "Completa el destinatario y la observación."
+                    "Completa el destinatario y la observacion."
+            });
+        }
+
+        // Comprobar el origen verdadero en SQL.
+        // No confiar en un origen proporcionado por React.
+
+        var cadena = configuracion.GetConnectionString(
+            "UtaFlow"
+        );
+
+        if (string.IsNullOrWhiteSpace(cadena))
+        {
+            throw new InvalidOperationException(
+                "Falta configurar la conexion UtaFlow."
+            );
+        }
+
+        await using var conexion = new SqlConnection(cadena);
+        await conexion.OpenAsync(ct);
+
+        await using var consulta = new SqlCommand(
+            """
+            SELECT Origen
+            FROM dbo.SolicitudCambio
+            WHERE IdSolicitud = @IdSolicitud;
+            """,
+            conexion
+        );
+
+        consulta.Parameters.Add(
+            "@IdSolicitud",
+            SqlDbType.Int
+        ).Value = id;
+
+        var origen = (string?)await consulta.ExecuteScalarAsync(ct);
+
+        if (origen is null)
+            return NotFound();
+
+        if (
+            origen == "PUBLICO" &&
+            datos.Destino != "CLIENTE"
+        )
+        {
+            return BadRequest(new
+            {
+                mensaje =
+                    "Una solicitud publica solo puede " +
+                    "devolverse al solicitante. " +
+                    "No debe pasar por el experto."
+            });
+        }
+
+        if (
+            origen == "EXPERTO" &&
+            datos.Destino != "EXPERTO"
+        )
+        {
+            return BadRequest(new
+            {
+                mensaje =
+                    "La solicitud tecnica solo puede " +
+                    "devolverse a su autor."
+            });
+        }
+
+        if (
+            origen is not ("PUBLICO" or "EXPERTO")
+        )
+        {
+            return BadRequest(new
+            {
+                mensaje =
+                    "El origen no admite este tipo de devolucion."
             });
         }
 
         var realizado = await repositorio.DevolverAsync(
             id,
             IdUsuario(),
-            Rol(),
+            "COMITE",
             datos,
             ct
         );
@@ -488,23 +452,24 @@ public sealed class SolicitudesInternasController(
             return Conflict(new
             {
                 mensaje =
-                    "La solicitud no puede devolverse " +
-                    "al destinatario seleccionado."
+                    "La solicitud no admite una devolucion " +
+                    "en su estado actual."
             });
         }
 
         return Ok(new
         {
-            mensaje = "Observación enviada correctamente."
+            mensaje = "Observacion registrada correctamente."
         });
     }
 
-    // =========================================================
-    // 9. DESCARGAR EVIDENCIA AUTENTICADA
-    // GET /api/solicitudes-internas/{id}/adjuntos/{idAdjunto}
-    // =========================================================
+    // =====================================================
+    // 7. DESCARGAR EVIDENCIAS
+    // SOLO COMITE
+    // =====================================================
 
     [HttpGet("{id:int}/adjuntos/{idAdjunto:int}")]
+    [Authorize(Roles = "COMITE")]
     public async Task<IActionResult> DescargarAdjunto(
         int id,
         int idAdjunto,
@@ -523,10 +488,9 @@ public sealed class SolicitudesInternasController(
         if (adjunto is null)
             return NotFound();
 
-        var (nombreInterno, nombreOriginal, tipo) = adjunto.Value;
+        var (nombreInterno, nombreOriginal, tipo) =
+            adjunto.Value;
 
-        // La BD debe almacenar únicamente el nombre interno,
-        // no rutas elegidas por el usuario.
         if (
             string.IsNullOrWhiteSpace(nombreInterno) ||
             Path.GetFileName(nombreInterno) != nombreInterno

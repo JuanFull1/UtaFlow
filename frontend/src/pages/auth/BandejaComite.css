@@ -1,0 +1,152 @@
+/* Bandeja del comité. Estilos exclusivos de esta vista. */
+.uf-comite-ui .uf-bandeja-card {
+  padding: clamp(15px, 2.4vw, 23px);
+}
+
+.uf-comite-ui .uf-bandeja-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 17px;
+}
+
+.uf-comite-ui .uf-bandeja-cabecera h2 {
+  margin: 0;
+}
+
+.uf-comite-ui .uf-bandeja-total {
+  color: #64758c;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.uf-comite-ui .uf-bandeja-filtros {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.uf-comite-ui .uf-bandeja-filtro {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  border: 1px solid #dce4f0;
+  border-radius: 10px;
+  background: #f8faff;
+  color: #425574;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .14s ease, border-color .14s ease;
+}
+
+.uf-comite-ui .uf-bandeja-filtro:hover {
+  border-color: #9fb7f0;
+  background: #eff4ff;
+}
+
+.uf-comite-ui .uf-bandeja-filtro.is-active {
+  border-color: #5577d0;
+  background: #eaf1ff;
+  color: #244da9;
+}
+
+.uf-comite-ui .uf-bandeja-filtro:focus-visible {
+  outline: 3px solid #96b2f0;
+  outline-offset: 2px;
+}
+
+.uf-comite-ui .uf-bandeja-filtro span {
+  display: inline-grid;
+  min-width: 21px;
+  height: 21px;
+  place-items: center;
+  padding: 0 5px;
+  border-radius: 7px;
+  background: #e6ebf4;
+  color: #52637a;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.uf-comite-ui .uf-bandeja-filtro.is-active span {
+  background: #d6e3ff;
+  color: #244da9;
+}
+
+.uf-comite-ui .uf-bandeja-busqueda {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.uf-comite-ui .uf-bandeja-busqueda input {
+  width: min(100%, 420px);
+  min-width: 0;
+}
+
+.uf-comite-ui .uf-bandeja-busqueda > span {
+  color: #718096;
+  font-size: 12px;
+}
+
+.uf-comite-ui .uf-bandeja-tabla {
+  margin-bottom: 0;
+  font-size: 12px;
+}
+
+.uf-comite-ui .uf-bandeja-tabla thead th {
+  padding: 13px 10px;
+  border-bottom: 1px solid #dce4f0;
+  color: #697991;
+  font-size: 11px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.uf-comite-ui .uf-bandeja-tabla tbody td {
+  padding: 13px 10px;
+  border-color: #edf1f7;
+  vertical-align: middle;
+}
+
+.uf-comite-ui .uf-bandeja-tabla tbody tr:hover {
+  background: #f8faff;
+}
+
+.uf-comite-ui .uf-bandeja-tabla tbody td:first-child strong {
+  display: block;
+  max-width: 390px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.uf-comite-ui .uf-bandeja-tabla .uf-status {
+  padding: 6px 8px;
+  font-size: 11px;
+  white-space: normal;
+}
+
+@media (max-width: 650px) {
+  .uf-comite-ui .uf-bandeja-filtros {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 6px;
+  }
+
+  .uf-comite-ui .uf-bandeja-filtro {
+    flex: none;
+  }
+
+  .uf-comite-ui .uf-bandeja-busqueda input {
+    width: 100%;
+  }
+}

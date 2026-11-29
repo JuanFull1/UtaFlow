@@ -1,17 +1,16 @@
 
-function mostrar(dato) {
-  if (dato === null || dato === undefined || dato === '') {
-    return 'No especificado'
-  }
+const vacio = (dato) =>
+  dato === null || dato === undefined || dato === ''
 
-  return String(dato)
-}
-
+// Solo se dibuja si tiene información: así no aparecen filas
+// de "No especificado" que no aportan nada.
 function Campo({ nombre, dato }) {
+  if (vacio(dato)) return null
+
   return (
-    <div className="uf-analysis-row">
+    <div className="uf-analysis-row uf-request-extra-campo">
       <b>{nombre}</b>
-      <p className="uf-pre">{mostrar(dato)}</p>
+      <p className="uf-pre">{String(dato)}</p>
     </div>
   )
 }
@@ -27,13 +26,31 @@ export default function ResumenSolicitudAmpliada({ solicitud }) {
     ? solicitud.riesgosIniciales.split(';').join('\n• ')
     : ''
 
+  const hayDatos = [
+    solicitud.tipoMantenimiento,
+    solicitud.componentesAfectados,
+    solicitud.consecuenciaNoHacer,
+    impacto[solicitud.idImpactoSolicitado],
+    impacto[solicitud.urgencia],
+    riesgos,
+    solicitud.costoEstimadoSolicitado,
+    solicitud.dependenciasPrevias,
+    solicitud.ramaSugerida,
+    solicitud.archivosSugeridos,
+  ].some((dato) => !vacio(dato))
+
+  // Las solicitudes públicas no traen datos técnicos.
+  if (!hayDatos) return null
+
   return (
     <details className="uf-request-extra">
-      <summary>
-        Ver clasificación, componentes e impacto solicitado
-      </summary>
+      <summary>Información técnica proporcionada en la solicitud</summary>
+      <p className="uf-request-extra-ayuda">
+        Datos declarados por quien solicitó el cambio; no son
+        una evaluación ni una decisión del comité.
+      </p>
 
-      <div className="uf-form-grid mt-3">
+      <div className="uf-form-grid mt-3 uf-request-extra-grid">
         <Campo
           nombre="Tipo de mantenimiento"
           dato={solicitud.tipoMantenimiento}
@@ -42,16 +59,6 @@ export default function ResumenSolicitudAmpliada({ solicitud }) {
         <Campo
           nombre="Componentes afectados"
           dato={solicitud.componentesAfectados?.split(';').join(', ')}
-        />
-
-        <Campo
-          nombre="Componentes asociados"
-          dato={solicitud.componentesAsociados}
-        />
-
-        <Campo
-          nombre="Estado deseado"
-          dato={solicitud.estadoDeseado}
         />
 
         <Campo
@@ -67,11 +74,6 @@ export default function ResumenSolicitudAmpliada({ solicitud }) {
         <Campo
           nombre="Urgencia solicitada"
           dato={impacto[solicitud.urgencia]}
-        />
-
-        <Campo
-          nombre="Usuarios o áreas afectadas"
-          dato={solicitud.usuariosAfectados}
         />
 
         <Campo

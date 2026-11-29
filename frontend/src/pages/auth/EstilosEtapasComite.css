@@ -1,0 +1,234 @@
+/* UtaFlow — Estilo unificado de las 6 etapas del COMITE.
+   Alcance exclusivo: contenido principal del detalle de solicitudes.
+   No afecta el tablero Kanban, la bandeja, el menu, GitHub ni el panel lateral. */
+
+.uf-comite-ui .uf-detail-main {
+  --ufe-border: #e0e7f1;
+  --ufe-ink: #263750;
+  --ufe-muted: #66768c;
+  --ufe-soft: #f8faff;
+  --ufe-primary: #345bc5;
+  min-width: 0;
+  color: var(--ufe-ink);
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+/* Una misma tarjeta exterior para ENVIO, PLANIFICACION, APROBACION,
+   IMPLEMENTACION, REVISION y CIERRE. */
+.uf-comite-ui .uf-detail-main > .uf-card:not(.uf-correccion-card),
+.uf-comite-ui .uf-detail-main > .ufplan-card {
+  margin: 0 0 16px;
+  padding: clamp(17px, 2.4vw, 23px);
+  border: 1px solid var(--ufe-border);
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 5px 20px rgba(27, 51, 91, .04);
+}
+
+/* Jerarquia de texto uniforme. */
+.uf-comite-ui .uf-detail-main :is(.uf-card, .ufplan-card, .ua-box) h2 {
+  margin: 5px 0 14px;
+  color: #233653;
+  font-size: clamp(19px, 1.6vw, 21px);
+  font-weight: 750;
+  letter-spacing: -.02em;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.uf-comite-ui .uf-detail-main :is(.uf-card, .ufplan-card, .ua-box) h3,
+.uf-comite-ui .uf-detail-main :is(.uf-card, .ufplan-card) .h6,
+.uf-comite-ui .uf-detail-main :is(.uf-card, .ufplan-card) legend.h6 {
+  margin: 0 0 11px;
+  color: #2b3f5d;
+  font-size: 15px;
+  font-weight: 740;
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+
+.uf-comite-ui .uf-detail-main :is(.uf-kicker, .uf-etiqueta-etapa, .ufplan-eyebrow) {
+  display: inline-block;
+  color: var(--ufe-primary);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.uf-comite-ui .uf-detail-main :is(.uf-card, .ufplan-card, .ua-box) p {
+  color: #52637b;
+  font-size: 13.5px;
+  line-height: 1.58;
+  overflow-wrap: anywhere;
+}
+
+.uf-comite-ui .uf-detail-main :is(.uf-card, .ufplan-card, .ua-box) small,
+.uf-comite-ui .uf-detail-main .uf-hint {
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* Cabeceras de ENVIO, PLANIFICACION y APROBACION. */
+.uf-comite-ui .uf-detail-main :is(.uf-detail-heading, .ufplan-head, .uf-aprobacion-encabezado) {
+  gap: 14px;
+  margin-bottom: 17px;
+}
+
+.uf-comite-ui .uf-detail-main .uf-detail-heading h2 {
+  margin: 6px 0;
+  font-size: clamp(19px, 1.65vw, 22px);
+}
+
+.uf-comite-ui .uf-detail-main .uf-aprobacion-encabezado p,
+.uf-comite-ui .uf-detail-main .ufplan-head p {
+  margin: 0;
+  color: var(--ufe-muted);
+}
+
+/* Las secciones internas siguen la misma cuadricula de tarjetas. */
+.uf-comite-ui .uf-detail-main :is(.ufplan-group, .uf-aprobacion-seccion, .uf-form-section) {
+  min-width: 0;
+  gap: 13px;
+}
+
+.uf-comite-ui .uf-detail-main .ufplan-group,
+.uf-comite-ui .uf-detail-main .uf-form-section {
+  padding: 17px 0;
+  border-bottom: 1px solid #edf0f5;
+}
+
+.uf-comite-ui .uf-detail-main .ufplan-group:first-child,
+.uf-comite-ui .uf-detail-main .uf-form-section:first-child {
+  padding-top: 4px;
+}
+
+.uf-comite-ui .uf-detail-main .ufplan-group > h3,
+.uf-comite-ui .uf-detail-main .uf-form-section > h3 {
+  margin: 0 0 10px;
+}
+
+.uf-comite-ui .uf-detail-main :is(.uf-facts > div, .uf-solicitud-descripcion > div,
+  .uf-request-extra-campo, .uf-aprobacion-votos > div, .uf-aprobacion-datos > div,
+  .uf-aprobacion-datos > label) {
+  border-color: var(--ufe-border);
+  border-radius: 11px;
+}
+
+/* Etiquetas y controles iguales para todas las etapas. */
+.uf-comite-ui .uf-detail-main :is(.uf-form label, .ufplan-field,
+  .uf-aprobacion-campo, label.d-grid, .ua-filter) {
+  min-width: 0;
+  color: #354861;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.uf-comite-ui .uf-detail-main :is(.form-control, .form-select, input[type="number"],
+  input[type="text"], textarea, select) {
+  max-width: 100%;
+  min-width: 0;
+  border-color: #d9e2ef;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 13.5px;
+}
+
+.uf-comite-ui .uf-detail-main :is(.form-control, .form-select):focus {
+  border-color: #7e9be2;
+  box-shadow: 0 0 0 3px rgba(52, 91, 197, .12);
+}
+
+.uf-comite-ui .uf-detail-main :is(input[type="radio"], input[type="checkbox"]) {
+  accent-color: var(--ufe-primary);
+}
+
+.uf-comite-ui .uf-detail-main :is(.uf-card, .ufplan-card, .ua-box) .btn {
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+/* Bloques informativos (plan, resultado, advertencias). */
+.uf-comite-ui .uf-detail-main :is(.ufplan-note, .uf-aprobacion-nota,
+  .uf-aprobacion-texto, .ufplan-status, .uf-aprobacion-resultado) {
+  border-radius: 11px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.uf-comite-ui .uf-detail-main .ufplan-note,
+.uf-comite-ui .uf-detail-main .uf-aprobacion-nota {
+  border: 1px solid #e2e9f3;
+  background: var(--ufe-soft);
+  color: #536780;
+}
+
+/* Las revisiones y los cierres usan componentes Bootstrap;
+   estos ajustes les dan el mismo aspecto que el resto. */
+.uf-comite-ui .uf-detail-main .uf-card .border.rounded-3 {
+  border: 1px solid var(--ufe-border) !important;
+  border-radius: 12px !important;
+  background: #fbfcff;
+}
+
+.uf-comite-ui .uf-detail-main > .uf-card > form.d-grid.gap-3 {
+  margin-top: 14px;
+  padding-top: 18px;
+  border-top: 1px solid var(--ufe-border);
+}
+
+.uf-comite-ui .uf-detail-main > .uf-card form.d-grid.gap-3 > label.d-flex,
+.uf-comite-ui .uf-detail-main > .uf-card fieldset > label.d-flex {
+  min-width: 0;
+  padding: 11px 13px;
+  border: 1px solid var(--ufe-border);
+  border-radius: 10px;
+  background: var(--ufe-soft);
+  color: #344963;
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.uf-comite-ui .uf-detail-main > .uf-card fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.uf-comite-ui .uf-detail-main > .uf-card fieldset legend {
+  float: none;
+  width: auto;
+}
+
+.uf-comite-ui .uf-detail-main > .uf-card .row > [class*="col-"] {
+  min-width: 0;
+}
+
+.uf-comite-ui .uf-detail-main > .uf-card .uf-pre,
+.uf-comite-ui .uf-detail-main > .ufplan-card .uf-pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Ocultar solo el subtitulo repetido antes de las etapas 04-06. */
+.uf-comite-ui .uf-detail-main > .uf-etapa-info {
+  display: none;
+}
+
+@media (max-width: 740px) {
+  .uf-comite-ui .uf-detail-main > .uf-card:not(.uf-correccion-card),
+  .uf-comite-ui .uf-detail-main > .ufplan-card {
+    padding: 16px;
+  }
+
+  .uf-comite-ui .uf-detail-main :is(.uf-aprobacion-votos, .uf-facts) {
+    gap: 8px;
+  }
+}

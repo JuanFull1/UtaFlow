@@ -12,3 +12,15 @@ _backend_node_respaldo/
 *.suo
 *.sqlite
 *.db
+backend/UtaFlow.Api/uploads_privados/
+*.bak
+*.bak_*
+*.respaldo_*
+*.pem
+*.pfx
+*.bacpac
+*.dacpac
+*.publishsettings
+secrets.json
+/Contexto_*.txt
+/Integrar_Implementacion_Comite.ps1

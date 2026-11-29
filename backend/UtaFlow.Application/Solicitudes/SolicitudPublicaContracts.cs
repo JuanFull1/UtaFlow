@@ -1,3 +1,4 @@
+
 using System.ComponentModel.DataAnnotations;
 
 namespace UtaFlow.Application.Solicitudes;
@@ -16,12 +17,10 @@ public sealed class CrearSolicitudPublicaRequest
     [StringLength(150)]
     public string? EmpresaArea { get; set; }
 
-    // IdSistema se resuelve internamente en el repositorio.
-
+    // Compatibilidad con solicitudes anteriores.
+    // El formulario publico nuevo no solicita este dato.
     [StringLength(150)]
     public string? ModuloAfectado { get; set; }
-
-    // La version del software la identifica posteriormente el experto.
 
     [Required, StringLength(200)]
     public string Asunto { get; set; } = "";
@@ -37,6 +36,11 @@ public sealed class CrearSolicitudPublicaRequest
 
     [StringLength(1000)]
     public string? AfectacionActual { get; set; }
+
+    // El solicitante expresa el resultado esperado.
+    // La planificacion tecnica corresponde al comite.
+    [StringLength(2000)]
+    public string? EstadoDeseado { get; set; }
 
     [StringLength(1000)]
     public string? ComentariosAdicionales { get; set; }

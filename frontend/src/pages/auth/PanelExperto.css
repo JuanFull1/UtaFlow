@@ -1,0 +1,864 @@
+
+/* ==========================================
+   UTAFLOW - PANEL EXPERTO
+   ========================================== */
+
+.ufx-experto {
+  --ufx-blue: #3856d7;
+  --ufx-blue-dark: #2943b5;
+  --ufx-ink: #202b40;
+  --ufx-muted: #748096;
+  --ufx-line: #e5eaf3;
+  --ufx-surface: #ffffff;
+
+  color: var(--ufx-ink);
+}
+
+.ufx-experto .ufx-content {
+  min-width: 0;
+  background: #f6f8fc;
+}
+
+.ufx-experto .ufx-sidebar .uf-role {
+  font-size: 10px;
+  letter-spacing: 0.6px;
+}
+
+.ufx-experto .ufx-sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ufx-experto .ufx-nav-button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  width: 100%;
+  padding: 13px 15px;
+
+  text-align: left;
+  border-radius: 11px;
+  font-size: 13px;
+  font-weight: 650;
+
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.ufx-experto .ufx-nav-button svg {
+  flex-shrink: 0;
+}
+
+.ufx-experto .ufx-sidebar-nav .ufx-nav-button.is-active {
+  background: #eaf0ff;
+  color: #304dbb;
+}
+
+.ufx-experto .uf-sidebar-footer button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+/* CABECERA */
+
+.ufx-experto .ufx-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+.ufx-experto .ufx-header h1 {
+  margin: 5px 0 6px;
+  color: var(--ufx-ink);
+  letter-spacing: -0.6px;
+}
+
+.ufx-experto .ufx-header p {
+  margin: 0;
+  color: var(--ufx-muted);
+  font-size: 13px;
+}
+
+.ufx-experto .ufx-header-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.ufx-experto .ufx-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+
+  min-height: 42px;
+  padding: 10px 16px;
+
+  border: 1px solid transparent;
+  border-radius: 10px;
+
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  text-decoration: none;
+
+  cursor: pointer;
+
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.ufx-experto .ufx-button-primary {
+  color: #ffffff;
+  background: var(--ufx-blue);
+  border-color: var(--ufx-blue);
+}
+
+.ufx-experto .ufx-button-primary:hover:not(:disabled) {
+  color: #ffffff;
+  background: var(--ufx-blue-dark);
+  transform: translateY(-1px);
+}
+
+.ufx-experto .ufx-button-light {
+  color: #465875;
+  background: #ffffff;
+  border-color: #dee5ef;
+}
+
+.ufx-experto .ufx-button-light:hover:not(:disabled) {
+  background: #f1f4fc;
+  border-color: #bfcbe3;
+}
+
+.ufx-experto button:focus-visible {
+  outline: 3px solid #a4b5ff;
+  outline-offset: 2px;
+}
+
+.ufx-experto button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ufx-experto .ufx-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-bottom: 28px;
+}
+
+/* MENSAJES */
+
+.ufx-experto .ufx-feedback {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  margin-bottom: 15px;
+  padding: 12px 15px;
+
+  border: 1px solid #dae4f6;
+  border-radius: 11px;
+  font-size: 13px;
+}
+
+.ufx-experto .ufx-feedback-info {
+  color: #3154a0;
+  background: #edf3ff;
+}
+
+.ufx-experto .ufx-feedback-error {
+  color: #9c3643;
+  background: #fff3f4;
+  border-color: #f4d6da;
+}
+
+.ufx-experto .ufx-feedback button {
+  display: grid;
+  place-items: center;
+
+  flex-shrink: 0;
+  padding: 5px;
+
+  color: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+/* CONFIRMACION DE SOLICITUD */
+
+.ufx-experto .ufx-success {
+  position: relative;
+
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+
+  padding: 23px 26px;
+
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      rgba(88, 122, 230, 0.12),
+      transparent 40%
+    ),
+    #f0f5ff;
+
+  border: 1px solid #cfdcf9;
+  border-radius: 17px;
+}
+
+.ufx-experto .ufx-success-icon {
+  display: grid;
+  place-items: center;
+
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+
+  color: #ffffff;
+  background: #3d66d8;
+  border-radius: 14px;
+}
+
+.ufx-experto .ufx-success-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.ufx-experto .ufx-success-overline {
+  display: block;
+  margin-bottom: 8px;
+
+  color: #4965bd;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.ufx-experto .ufx-success h2 {
+  margin: 0 0 8px;
+
+  color: #223456;
+  font-size: 19px;
+  font-weight: 750;
+}
+
+.ufx-experto .ufx-success p {
+  margin: 0 0 16px;
+
+  color: #556786;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.ufx-experto .ufx-success-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.ufx-experto .ufx-success-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+
+  padding: 7px;
+
+  color: #7a8aac;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+/* TARJETAS DE RESUMEN */
+
+.ufx-experto .ufx-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.ufx-experto .ufx-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+
+  min-width: 0;
+  padding: 22px;
+
+  background: var(--ufx-surface);
+  border: 1px solid var(--ufx-line);
+  border-radius: 15px;
+}
+
+.ufx-experto .ufx-metric > span {
+  color: #606d83;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ufx-experto .ufx-metric strong {
+  color: #27395c;
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.ufx-experto .ufx-metric small {
+  color: #8894a5;
+  font-size: 11px;
+}
+
+/* TARJETAS Y LISTADO */
+
+.ufx-experto .ufx-card {
+  padding: 25px;
+
+  background: #ffffff;
+  border: 1px solid var(--ufx-line);
+  border-radius: 16px;
+}
+
+.ufx-experto .ufx-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 13px;
+
+  margin-bottom: 20px;
+}
+
+.ufx-experto .ufx-card-heading h2 {
+  margin: 0 0 5px;
+
+  color: var(--ufx-ink);
+  font-size: 19px;
+  font-weight: 750;
+}
+
+.ufx-experto .ufx-card-heading p {
+  margin: 0;
+  color: var(--ufx-muted);
+  font-size: 12px;
+}
+
+.ufx-experto .ufx-total {
+  padding: 7px 11px;
+
+  color: #69758a;
+  background: #f3f5fa;
+  border-radius: 8px;
+
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* BUSCADOR Y FILTROS */
+
+.ufx-experto .ufx-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 13px;
+
+  margin-bottom: 15px;
+}
+
+.ufx-experto .ufx-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+
+  flex: 1;
+  min-width: 200px;
+  max-width: 390px;
+
+  padding: 0 13px;
+
+  color: #8795aa;
+  border: 1px solid #dce3ee;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.ufx-experto .ufx-search:focus-within {
+  border-color: #6785e7;
+  box-shadow: 0 0 0 3px rgba(65, 100, 220, 0.09);
+}
+
+.ufx-experto .ufx-search input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 41px;
+
+  color: var(--ufx-ink);
+  background: transparent;
+  border: 0;
+  outline: 0;
+
+  font: inherit;
+  font-size: 12px;
+}
+
+.ufx-experto .ufx-filters {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding: 4px;
+
+  background: #f3f5f9;
+  border-radius: 11px;
+}
+
+.ufx-experto .ufx-filters button {
+  padding: 8px 11px;
+
+  color: #66748a;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ufx-experto .ufx-filters button.is-active {
+  color: #304db9;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(31, 48, 84, 0.09);
+}
+
+.ufx-experto .ufx-request-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.ufx-experto .ufx-request {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+
+  padding: 19px 0;
+
+  border-bottom: 1px solid #edf0f5;
+}
+
+.ufx-experto .ufx-request:last-child {
+  border-bottom: 0;
+}
+
+.ufx-experto .ufx-request-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.ufx-experto .ufx-request-code {
+  display: inline-block;
+
+  margin-bottom: 7px;
+
+  color: #4d69c0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+
+  overflow-wrap: anywhere;
+}
+
+.ufx-experto .ufx-request h3 {
+  margin: 0 0 10px;
+
+  color: #26334b;
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1.4;
+}
+
+.ufx-experto .ufx-request-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 15px;
+
+  color: #8190a4;
+  font-size: 11px;
+}
+
+.ufx-experto .ufx-request-end {
+  display: flex;
+  align-items: flex-end;
+  flex-direction: column;
+  gap: 13px;
+  flex-shrink: 0;
+}
+
+.ufx-experto .ufx-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+
+  padding: 0;
+
+  color: #3b5bc9;
+  background: transparent;
+  border: 0;
+
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.ufx-experto .ufx-open:hover {
+  color: #233eae;
+}
+
+/* ESTADOS */
+
+.ufx-experto .ufx-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+
+  padding: 7px 11px;
+
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.ufx-experto .ufx-status-dot {
+  width: 6px;
+  height: 6px;
+
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.ufx-experto .ufx-status--info {
+  color: #3658b5;
+  background: #edf2ff;
+}
+
+.ufx-experto .ufx-status--success {
+  color: #197456;
+  background: #eaf7f1;
+}
+
+.ufx-experto .ufx-status--warning {
+  color: #96651c;
+  background: #fff4e3;
+}
+
+.ufx-experto .ufx-status--danger {
+  color: #a34c55;
+  background: #fff0f2;
+}
+
+.ufx-experto .ufx-status--neutral {
+  color: #617087;
+  background: #f0f2f6;
+}
+
+/* DETALLE */
+
+.ufx-experto .ufx-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+
+  padding: 6px 0;
+
+  color: #5268ad;
+  background: transparent;
+  border: 0;
+
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.ufx-experto .ufx-detail-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+
+  margin-bottom: 25px;
+}
+
+.ufx-experto .ufx-detail-header h2 {
+  margin: 0 0 8px;
+
+  color: #26334b;
+  font-size: 23px;
+  font-weight: 750;
+  line-height: 1.35;
+}
+
+.ufx-experto .ufx-detail-header p {
+  margin: 0;
+  color: var(--ufx-muted);
+  font-size: 12px;
+}
+
+.ufx-experto .ufx-detail-progress {
+  padding: 21px;
+
+  background: #f8faff;
+  border: 1px solid #e7ecf9;
+  border-radius: 14px;
+}
+
+.ufx-experto .ufx-detail-progress h3 {
+  margin: 0 0 22px;
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.ufx-experto .ufx-progress {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.ufx-experto .ufx-progress-step {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 10px;
+
+  color: #98a3b4;
+  text-align: center;
+
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.ufx-experto .ufx-progress-circle {
+  display: grid;
+  place-items: center;
+
+  width: 35px;
+  height: 35px;
+
+  color: #8896ac;
+  background: #ffffff;
+  border: 1px solid #dbe2ee;
+  border-radius: 50%;
+
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.ufx-experto .ufx-progress-step.is-done {
+  color: #4b64ad;
+}
+
+.ufx-experto .ufx-progress-step.is-done
+.ufx-progress-circle {
+  color: #ffffff;
+  background: #5b78d9;
+  border-color: #5b78d9;
+}
+
+.ufx-experto .ufx-progress-step.is-current {
+  color: #2847b0;
+  font-weight: 800;
+}
+
+.ufx-experto .ufx-progress-step.is-current
+.ufx-progress-circle {
+  color: #ffffff;
+  background: #3856d7;
+  border-color: #3856d7;
+  box-shadow: 0 0 0 4px #e8eeff;
+}
+
+.ufx-experto .ufx-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 13px;
+
+  margin: 24px 0;
+}
+
+.ufx-experto .ufx-detail-field {
+  min-width: 0;
+}
+
+.ufx-experto .ufx-detail-field > span {
+  display: block;
+
+  margin-bottom: 7px;
+
+  color: #78859a;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ufx-experto .ufx-detail-field p {
+  margin: 0;
+
+  color: #2d394e;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.ufx-experto .ufx-detail-content {
+  display: flex;
+  flex-direction: column;
+  gap: 21px;
+
+  padding-top: 23px;
+  border-top: 1px solid #edf0f5;
+}
+
+/* ESTADOS VACIOS */
+
+.ufx-experto .ufx-empty {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 10px;
+
+  padding: 38px 20px;
+
+  text-align: center;
+}
+
+.ufx-experto .ufx-empty-icon {
+  display: grid;
+  place-items: center;
+
+  width: 57px;
+  height: 57px;
+
+  color: #5573ce;
+  background: #edf2ff;
+  border-radius: 16px;
+}
+
+.ufx-experto .ufx-empty h3 {
+  margin: 5px 0 0;
+  font-size: 16px;
+}
+
+.ufx-experto .ufx-empty p {
+  margin: 0 0 10px;
+  color: var(--ufx-muted);
+  font-size: 12px;
+}
+
+.ufx-experto .ufx-loading {
+  color: #728096;
+  font-size: 13px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 1100px) {
+  .ufx-experto .ufx-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .ufx-experto .ufx-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .ufx-experto .ufx-search {
+    max-width: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .ufx-experto .ufx-metrics,
+  .ufx-experto .ufx-detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ufx-experto .ufx-card {
+    padding: 17px;
+  }
+
+  .ufx-experto .ufx-header-actions {
+    width: 100%;
+  }
+
+  .ufx-experto .ufx-header-actions > button {
+    flex: 1;
+  }
+
+  .ufx-experto .ufx-request {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .ufx-experto .ufx-request-end {
+    align-items: center;
+    flex-direction: row;
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .ufx-experto .ufx-success {
+    padding: 20px 15px;
+    gap: 12px;
+  }
+
+  .ufx-experto .ufx-success h2 {
+    font-size: 16px;
+  }
+
+  .ufx-experto .ufx-progress {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px 8px;
+  }
+}
+
+@media (max-width: 440px) {
+  .ufx-experto .ufx-header-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ufx-experto .ufx-filters {
+    justify-content: center;
+  }
+
+  .ufx-experto .ufx-success-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ufx-experto *,
+  .ufx-experto *::before,
+  .ufx-experto *::after {
+    transition: none !important;
+  }
+}

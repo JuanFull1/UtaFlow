@@ -1,0 +1,286 @@
+/* UtaFlow · Panel lateral de seguimiento */
+.uf-aside-panel {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+}
+
+.uf-comite-ui .uf-detail-aside.uf-aside-panel .uf-aside-card {
+  min-width: 0;
+  margin: 0;
+  padding: 17px;
+  border: 1px solid #dfe7f1;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(25, 50, 84, .035);
+}
+
+.uf-aside-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.uf-comite-ui .uf-aside-panel .uf-aside-heading h2 {
+  margin: 0;
+  color: #23334e;
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1.3;
+}
+
+.uf-aside-counter {
+  flex-shrink: 0;
+  padding: 4px 8px;
+  border: 1px solid #e2e8f1;
+  border-radius: 7px;
+  background: #f7f9fc;
+  color: #65748a;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.uf-aside-votes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.uf-aside-vote-stat {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  min-width: 0;
+  padding: 11px 3px;
+  border: 1px solid #e4eaf3;
+  border-radius: 9px;
+  background: #f8faff;
+  text-align: center;
+}
+
+.uf-aside-vote-stat strong {
+  color: #274675;
+  font-size: 24px;
+  font-weight: 750;
+  line-height: 1.1;
+}
+
+.uf-aside-vote-stat span {
+  color: #63748d;
+  font-size: 10.5px;
+}
+
+.uf-aside-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 11px;
+  padding: 10px 11px;
+  border: 1px solid #dce6f4;
+  border-radius: 9px;
+  background: #f3f7fd;
+}
+
+.uf-aside-result strong {
+  color: #2d5286;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.uf-aside-result small {
+  color: #67758a;
+  font-size: 11px;
+}
+
+.uf-aside-panel .uf-aside-voter-list,
+.uf-aside-vote-form {
+  display: grid;
+  gap: 9px;
+  margin-top: 15px;
+  padding-top: 14px;
+  border-top: 1px solid #e7edf5;
+}
+
+.uf-comite-ui .uf-aside-panel .uf-aside-voter-list h3,
+.uf-comite-ui .uf-aside-panel .uf-aside-vote-form h3 {
+  margin: 0 0 2px;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.uf-aside-voter {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid #e6eaf0;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.uf-aside-voter-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.uf-aside-voter-head strong {
+  min-width: 0;
+  color: #31405a;
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+
+.uf-aside-voter-head span {
+  flex-shrink: 0;
+  color: #2853a1;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.uf-aside-panel .uf-pre {
+  overflow-wrap: anywhere;
+}
+
+.uf-aside-voter p,
+.uf-aside-message p,
+.uf-aside-timeline p {
+  margin: 7px 0 0;
+  color: #546780;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.uf-aside-vote-form label {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  color: #344861;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.uf-aside-vote-form .form-control,
+.uf-aside-vote-form .form-select {
+  min-width: 0;
+  border-color: #dbe4ef;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.uf-aside-vote-form .btn {
+  width: 100%;
+  padding: 9px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.uf-aside-timeline {
+  display: grid;
+  gap: 17px;
+  margin: 0 0 0 5px;
+  padding: 0 0 0 17px;
+  border-left: 2px solid #dee8f5;
+  list-style: none;
+}
+
+.uf-aside-timeline li {
+  position: relative;
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.uf-aside-timeline li::before {
+  position: absolute;
+  top: 4px;
+  left: -23px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #5577cb;
+  box-shadow: 0 0 0 1px #b7c9eb;
+  content: '';
+}
+
+.uf-aside-timeline li strong {
+  color: #334761;
+  font-size: 12px;
+  font-weight: 730;
+}
+
+.uf-aside-timeline li small {
+  color: #77859a;
+  font-size: 10.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.uf-aside-empty {
+  margin: 0;
+  color: #7b8798;
+  font-size: 12px;
+}
+
+.uf-aside-more {
+  width: 100%;
+  margin-top: 13px;
+  padding: 8px 10px;
+  border: 1px solid #dee7f4;
+  border-radius: 8px;
+  background: #fff;
+  color: #345da5;
+  cursor: pointer;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.uf-aside-more:hover {
+  border-color: #b5c9ed;
+  background: #f4f8ff;
+}
+
+.uf-aside-more:focus-visible {
+  outline: 3px solid #93b6ff;
+  outline-offset: 2px;
+}
+
+.uf-aside-messages {
+  display: grid;
+  gap: 9px;
+}
+
+.uf-aside-message {
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid #e5ebf4;
+  border-radius: 9px;
+  background: #fafcff;
+}
+
+.uf-aside-message-head {
+  display: grid;
+  gap: 3px;
+}
+
+.uf-aside-message-head strong {
+  color: #344861;
+  font-size: 11.5px;
+}
+
+.uf-aside-message-head small {
+  color: #7b879a;
+  font-size: 10.5px;
+}
+
+@media (max-width: 900px) {
+  .uf-aside-panel {
+    max-height: none;
+    overflow: visible;
+  }
+}
