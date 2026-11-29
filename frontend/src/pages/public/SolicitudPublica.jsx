@@ -14,72 +14,63 @@ const INICIAL = {
   nombre: '',
   correo: '',
   telefono: '',
-  cooperativa: '',
-  idModulo: '',
+  empresaArea: '',
   asunto: '',
   descripcion: '',
   razon: '',
   idPrioridad: '',
   afectacionActual: '',
   estadoDeseado: '',
+  comentariosAdicionales: '',
   fechaLimite: '',
 }
-
-const PASOS = [
-  'Tus datos',
-  'El cambio',
-  'Evidencias',
-  'Revisar y enviar',
-]
-
-const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 const MAX_ARCHIVOS = 3
 const MAX_BYTES = 5 * 1024 * 1024
 
-const EXTENSIONES = ['jpg', 'jpeg', 'png', 'pdf']
+const EXTENSIONES = [
+  'jpg',
+  'jpeg',
+  'png',
+  'pdf',
+]
 
-// Campo con etiqueta, ayuda y mensaje de error junto a él.
-function Campo({ id, etiqueta, ayuda, error, completo, children }) {
+function InfoPaso({ numero, titulo, descripcion }) {
   return (
-    <div className={completo ? 'public-full' : undefined}>
-      <label htmlFor={`campo-${id}`} className="public-label">
-        {etiqueta}
-      </label>
+    <div className="public-evidence">
+      <strong>
+        {numero}. {titulo}
+      </strong>
 
-      {children}
-
-      {ayuda && !error && (
-        <small className="public-hint">{ayuda}</small>
-      )}
-
-      {error && (
-        <small className="public-error" role="alert">
-          {error}
-        </small>
-      )}
+      <p className="public-helper">
+        {descripcion}
+      </p>
     </div>
   )
 }
 
 export default function SolicitudPublica() {
-  const [datos, setDatos] = useState(INICIAL)
+  const [datos, setDatos] = useState({
+    ...INICIAL,
+  })
 
   const [catalogos, setCatalogos] = useState({
     sistemas: [],
     prioridades: [],
-    modulos: [],
   })
 
-  const [paso, setPaso] = useState(0)
-  const [errores, setErrores] = useState({})
-
   const [archivos, setArchivos] = useState([])
+
   const [error, setError] = useState('')
   const [advertencia, setAdvertencia] = useState('')
+
   const [enviando, setEnviando] = useState(false)
   const [codigo, setCodigo] = useState('')
   const [copiado, setCopiado] = useState(false)
+
+  // =====================================================
+  // CARGAR CATALOGO DE PRIORIDADES
+  // =====================================================
 
   useEffect(() => {
     let activo = true
@@ -87,21 +78,26 @@ export default function SolicitudPublica() {
     cargarCatalogos()
       .then((resultado) => {
         if (activo) {
-          setCatalogos({
-            sistemas: resultado.sistemas || [],
-            prioridades: resultado.prioridades || [],
-            modulos: resultado.modulos || [],
-          })
+          setCatalogos(resultado)
         }
       })
       .catch((e) => {
-        if (activo) setError(e.message)
+        if (activo) {
+          setError(
+            e.message ||
+            'No fue posible cargar el formulario.'
+          )
+        }
       })
 
     return () => {
       activo = false
     }
   }, [])
+
+  // =====================================================
+  // MODIFICAR DATOS
+  // =====================================================
 
   function cambiar(evento) {
     const { name, value } = evento.target
@@ -111,84 +107,12 @@ export default function SolicitudPublica() {
       [name]: value,
     }))
 
-    setErrores((anterior) => {
-      if (!anterior[name]) return anterior
-
-      const copia = { ...anterior }
-      delete copia[name]
-      return copia
-    })
-
     setError('')
   }
 
-  // Validación por paso, con un mensaje junto a cada campo.
-  function validar(numero) {
-    const e = {}
-
-    if (numero === 0) {
-      if (!datos.nombre.trim()) {
-        e.nombre = 'Escribe tu nombre completo.'
-      }
-
-      if (!datos.correo.trim()) {
-        e.correo = 'Escribe tu correo para poder responderte.'
-      } else if (!CORREO.test(datos.correo.trim())) {
-        e.correo = 'Revisa el correo: parece incompleto.'
-      }
-    }
-
-    if (numero === 1) {
-      if (!datos.asunto.trim()) {
-        e.asunto = 'Ponle un título corto a tu solicitud.'
-      }
-
-      if (!datos.idPrioridad) {
-        e.idPrioridad = 'Indica qué tan urgente es.'
-      }
-
-      if (datos.descripcion.trim().length < 10) {
-        e.descripcion =
-          'Cuéntanos qué necesitas (mínimo 10 caracteres).'
-      }
-
-      if (!datos.razon.trim()) {
-        e.razon = 'Explica por qué necesitas este cambio.'
-      }
-    }
-
-    return e
-  }
-
-  function irAlPrimerError(e) {
-    const primero = Object.keys(e)[0]
-
-    if (!primero) return
-
-    window.setTimeout(() => {
-      document.getElementById(`campo-${primero}`)?.focus()
-    }, 0)
-  }
-
-  function siguiente() {
-    const e = validar(paso)
-
-    setErrores(e)
-
-    if (Object.keys(e).length > 0) {
-      irAlPrimerError(e)
-      return
-    }
-
-    setPaso((actual) => Math.min(actual + 1, PASOS.length - 1))
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
-
-  function anterior() {
-    setErrores({})
-    setPaso((actual) => Math.max(actual - 1, 0))
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
+  // =====================================================
+  // SELECCIONAR EVIDENCIAS
+  // =====================================================
 
   function seleccionarArchivos(evento) {
     const seleccionados = Array.from(
@@ -198,7 +122,10 @@ export default function SolicitudPublica() {
     setError('')
 
     if (seleccionados.length > MAX_ARCHIVOS) {
-      setError('Puedes adjuntar un máximo de 3 archivos.')
+      setError(
+        'Puedes adjuntar un máximo de tres archivos.'
+      )
+
       setArchivos([])
       evento.target.value = ''
       return
@@ -212,7 +139,7 @@ export default function SolicitudPublica() {
 
       if (!EXTENSIONES.includes(extension)) {
         setError(
-          'Solo se permiten archivos JPG, PNG y PDF.'
+          'Solo se admiten archivos JPG, PNG o PDF.'
         )
 
         setArchivos([])
@@ -225,7 +152,8 @@ export default function SolicitudPublica() {
         archivo.size > MAX_BYTES
       ) {
         setError(
-          `El archivo "${archivo.name}" debe pesar menos de 5 MB.`
+          `El archivo "${archivo.name}" debe pesar ` +
+          'como máximo 5 MB.'
         )
 
         setArchivos([])
@@ -237,25 +165,14 @@ export default function SolicitudPublica() {
     setArchivos(seleccionados)
   }
 
+  // =====================================================
+  // REGISTRAR DIRECTAMENTE EN EL COMITE
+  // =====================================================
+
   async function enviar(evento) {
     evento.preventDefault()
 
-    if (enviando) return
-
-    // Enter en los pasos intermedios solo avanza.
-    if (paso < PASOS.length - 1) {
-      siguiente()
-      return
-    }
-
-    const pendientes = { ...validar(0), ...validar(1) }
-
-    if (Object.keys(pendientes).length > 0) {
-      setErrores(pendientes)
-      setPaso(validar(0).nombre || validar(0).correo ? 0 : 1)
-      irAlPrimerError(pendientes)
-      return
-    }
+    if (enviando || codigo) return
 
     setError('')
     setAdvertencia('')
@@ -266,11 +183,13 @@ export default function SolicitudPublica() {
         nombre: datos.nombre.trim(),
         correo: datos.correo.trim(),
 
-        telefono: datos.telefono.trim() || null,
-        empresaArea: datos.cooperativa.trim() || null,
-        idModulo: datos.idModulo
-          ? Number(datos.idModulo)
-          : null,
+        telefono:
+          datos.telefono.trim() || null,
+
+        empresaArea:
+          datos.empresaArea.trim() || null,
+
+        // No se solicita el modulo al usuario final.
 
         asunto: datos.asunto.trim(),
         descripcion: datos.descripcion.trim(),
@@ -284,20 +203,33 @@ export default function SolicitudPublica() {
         estadoDeseado:
           datos.estadoDeseado.trim() || null,
 
-        fechaLimite: datos.fechaLimite || null,
+        comentariosAdicionales:
+          datos.comentariosAdicionales.trim() || null,
+
+        fechaLimite:
+          datos.fechaLimite || null,
       })
 
+      if (!respuesta?.codigo) {
+        throw new Error(
+          'No se recibió el código de seguimiento.'
+        )
+      }
+
+      // La solicitud ya fue creada.
+      // Conservamos su código incluso si falla un archivo.
       const codigoNuevo = respuesta.codigo
 
-      // La solicitud ya está registrada.
-      // El código se conserva aunque falle un adjunto.
       setCodigo(codigoNuevo)
 
       const fallidos = []
 
       for (const archivo of archivos) {
         try {
-          await adjuntarEvidencia(codigoNuevo, archivo)
+          await adjuntarEvidencia(
+            codigoNuevo,
+            archivo
+          )
         } catch {
           fallidos.push(archivo.name)
         }
@@ -305,29 +237,24 @@ export default function SolicitudPublica() {
 
       if (fallidos.length > 0) {
         setAdvertencia(
-          'La solicitud se registró, pero no se pudieron ' +
-          'subir estos archivos: ' +
+          'La solicitud se registró correctamente, ' +
+          'pero no se pudieron cargar estos archivos: ' +
           fallidos.join(', ')
         )
       }
     } catch (e) {
-      setError(e.message)
+      setError(
+        e.message ||
+        'No fue posible registrar la solicitud.'
+      )
     } finally {
       setEnviando(false)
     }
   }
 
-  const sistemasConModulos = catalogos.sistemas.filter((sis) =>
-    catalogos.modulos.some((m) => m.idSistema === sis.id)
-  )
-
-  const moduloElegido = catalogos.modulos.find(
-    (m) => String(m.id) === String(datos.idModulo)
-  )?.nombre
-
-  const prioridadElegida = catalogos.prioridades.find(
-    (p) => String(p.id) === String(datos.idPrioridad)
-  )?.nombre
+  // =====================================================
+  // COPIAR CODIGO PRIVADO
+  // =====================================================
 
   async function copiar() {
     try {
@@ -338,12 +265,18 @@ export default function SolicitudPublica() {
     }
   }
 
+  // =====================================================
+  // INTERFAZ PUBLICA
+  // =====================================================
+
   return (
     <main className="utaflow-publico">
       <div className="public-container">
-
         <header className="public-header">
-          <Link to="/login" className="public-brand">
+          <Link
+            to="/login"
+            className="public-brand"
+          >
             UF <span>UtaFlow</span>
           </Link>
 
@@ -358,26 +291,33 @@ export default function SolicitudPublica() {
           </nav>
         </header>
 
+        {/* =========================================
+            CONFIRMACION DE REGISTRO
+        ========================================= */}
+
         {codigo ? (
           <section
             className="public-card public-success"
             aria-live="polite"
           >
             <span className="public-eyebrow">
-              SOLICITUD ENVIADA
+              SOLICITUD REGISTRADA
             </span>
 
             <h1>
-              ¡Tu solicitud se registró correctamente!
+              ¡Tu solicitud se guardó correctamente!
             </h1>
 
             <p>
-              Guarda este código para consultar tu
-              solicitud sin iniciar sesión.
+              Tu solicitud fue registrada para
+              revisión directa por el comité
+              de control de cambios.
             </p>
 
             <div className="public-code-box">
-              <span>Tu código de seguimiento</span>
+              <span>
+                Tu código privado de seguimiento
+              </span>
 
               <strong>{codigo}</strong>
 
@@ -386,13 +326,15 @@ export default function SolicitudPublica() {
                 className="btn btn-outline-primary"
                 onClick={copiar}
               >
-                {copiado ? 'Copiado' : 'Copiar código'}
+                {copiado
+                  ? 'Código copiado'
+                  : 'Copiar código'}
               </button>
             </div>
 
             {enviando && (
               <p role="status">
-                Guardando las evidencias adjuntas…
+                Terminando de guardar las evidencias…
               </p>
             )}
 
@@ -407,24 +349,38 @@ export default function SolicitudPublica() {
 
             {!enviando && (
               <>
-                <ol className="public-next">
-                  <li>
-                    Tu solicitud ya llegó al comité de cambios.
-                  </li>
-                  <li>
-                    Un experto puede agregar su análisis técnico
-                    para apoyar la decisión.
-                  </li>
-                  <li>
-                    Con tu código puedes ver el avance. Si
-                    necesitan más información, te lo
-                    indicarán ahí.
-                  </li>
-                </ol>
+                <h2>¿Qué sucede ahora?</h2>
+
+                <div className="public-grid">
+                  <InfoPaso
+                    numero="1"
+                    titulo="Solicitud recibida"
+                    descripcion={
+                      'La información quedó registrada.'
+                    }
+                  />
+
+                  <InfoPaso
+                    numero="2"
+                    titulo="Revisión del comité"
+                    descripcion={
+                      'Se evaluará la necesidad y se decidirá cómo proceder.'
+                    }
+                  />
+
+                  <InfoPaso
+                    numero="3"
+                    titulo="Seguimiento"
+                    descripcion={
+                      'Consulta el estado cuando quieras usando tu código.'
+                    }
+                  />
+                </div>
 
                 <p className="public-helper">
-                  El código es privado. No lo compartas
-                  con otras personas.
+                  Guarda este código en un lugar seguro.
+                  Es privado y permite consultar
+                  el seguimiento de tu solicitud.
                 </p>
 
                 <div className="public-actions">
@@ -433,7 +389,7 @@ export default function SolicitudPublica() {
                     to="/seguimiento"
                     state={{ codigo }}
                   >
-                    Consultar mi solicitud
+                    Ver estado de mi solicitud
                   </Link>
 
                   <Link
@@ -448,400 +404,305 @@ export default function SolicitudPublica() {
           </section>
         ) : (
           <>
+            {/* =====================================
+                INTRODUCCION
+            ===================================== */}
+
             <div className="public-heading">
               <span className="public-eyebrow">
                 SOLICITUD PÚBLICA
               </span>
 
               <h1>
-                Registra tu solicitud de cambio
+                ¿Qué necesitas cambiar o mejorar?
               </h1>
 
               <p>
-                No necesitas iniciar sesión.
-                Completa la información y adjunta
-                evidencias si las tienes.
+                Describe el problema, la necesidad
+                o la funcionalidad que deseas incorporar.
+                No necesitas conocimientos técnicos
+                ni iniciar sesión.
               </p>
             </div>
 
-            <ol className="public-steps" aria-label="Progreso">
-              {PASOS.map((nombre, i) => (
-                <li
-                  key={nombre}
-                  className={
-                    i === paso
-                      ? 'actual'
-                      : i < paso
-                        ? 'hecho'
-                        : ''
-                  }
-                  aria-current={i === paso ? 'step' : undefined}
-                >
-                  <span>{i < paso ? '✓' : i + 1}</span>
-                  {nombre}
-                </li>
-              ))}
-            </ol>
+            {/* =====================================
+                FORMULARIO
+            ===================================== */}
 
             <form
               className="public-card public-form"
               onSubmit={enviar}
-              noValidate
             >
-              {paso === 0 && (
-                <>
-                  <h2>Cuéntanos quién eres</h2>
-                  <p className="public-hint">
-                    Usaremos estos datos solo para responderte
-                    sobre tu solicitud.
-                  </p>
+              <h2>1. Tus datos de contacto</h2>
 
-                  <div className="public-grid">
-                    <Campo
-                      id="nombre"
-                      etiqueta="Nombre completo *"
-                      error={errores.nombre}
-                    >
-                      <input
-                        id="campo-nombre"
-                        className="form-control"
-                        name="nombre"
-                        value={datos.nombre}
-                        onChange={cambiar}
-                        maxLength={150}
-                        autoComplete="name"
-                        aria-invalid={!!errores.nombre}
-                      />
-                    </Campo>
+              <p className="public-helper">
+                Esta información permite identificar
+                al solicitante y registrar la petición.
+              </p>
 
-                    <Campo
-                      id="correo"
-                      etiqueta="Correo electrónico *"
-                      error={errores.correo}
-                    >
-                      <input
-                        id="campo-correo"
-                        className="form-control"
-                        type="email"
-                        name="correo"
-                        value={datos.correo}
-                        onChange={cambiar}
-                        maxLength={200}
-                        autoComplete="email"
-                        aria-invalid={!!errores.correo}
-                      />
-                    </Campo>
+              <div className="public-grid">
+                <label>
+                  Nombre completo *
 
-                    <Campo
-                      id="telefono"
-                      etiqueta="Teléfono (opcional)"
-                    >
-                      <input
-                        id="campo-telefono"
-                        className="form-control"
-                        type="tel"
-                        name="telefono"
-                        value={datos.telefono}
-                        onChange={cambiar}
-                        maxLength={30}
-                        autoComplete="tel"
-                      />
-                    </Campo>
+                  <input
+                    className="form-control"
+                    name="nombre"
+                    value={datos.nombre}
+                    onChange={cambiar}
+                    required
+                    maxLength={150}
+                    autoComplete="name"
+                    placeholder="Escribe tu nombre"
+                  />
+                </label>
 
-                    <Campo
-                      id="cooperativa"
-                      etiqueta="Cooperativa (opcional)"
-                      ayuda="Ej. Cooperativa de transporte"
-                    >
-                      <input
-                        id="campo-cooperativa"
-                        className="form-control"
-                        name="cooperativa"
-                        value={datos.cooperativa}
-                        onChange={cambiar}
-                        maxLength={150}
-                      />
-                    </Campo>
-                  </div>
-                </>
-              )}
+                <label>
+                  Correo electrónico *
 
-              {paso === 1 && (
-                <>
-                  <h2>¿Qué necesitas que cambie?</h2>
-                  <p className="public-hint">
-                    Escríbelo con tus palabras, sin términos
-                    técnicos. El experto se encarga de la parte
-                    técnica.
-                  </p>
+                  <input
+                    className="form-control"
+                    type="email"
+                    name="correo"
+                    value={datos.correo}
+                    onChange={cambiar}
+                    required
+                    maxLength={200}
+                    autoComplete="email"
+                    placeholder="correo@ejemplo.com"
+                  />
+                </label>
 
-                  <div className="public-grid">
-                    <Campo
-                      id="asunto"
-                      etiqueta="Título de la solicitud *"
-                      ayuda="Ej. Mostrar el horario de cada ruta"
-                      error={errores.asunto}
-                      completo
-                    >
-                      <input
-                        id="campo-asunto"
-                        className="form-control"
-                        name="asunto"
-                        value={datos.asunto}
-                        onChange={cambiar}
-                        maxLength={200}
-                        aria-invalid={!!errores.asunto}
-                      />
-                    </Campo>
+                <label>
+                  Teléfono (opcional)
 
-                    <Campo
-                      id="idModulo"
-                      etiqueta="¿En qué parte del sistema? (opcional)"
-                      ayuda="Si no estás seguro, déjalo así."
-                    >
-                      <select
-                        id="campo-idModulo"
-                        className="form-select"
-                        name="idModulo"
-                        value={datos.idModulo}
-                        onChange={cambiar}
+                  <input
+                    className="form-control"
+                    type="tel"
+                    name="telefono"
+                    value={datos.telefono}
+                    onChange={cambiar}
+                    maxLength={30}
+                    autoComplete="tel"
+                  />
+                </label>
+
+                <label>
+                  Empresa o área (opcional)
+
+                  <input
+                    className="form-control"
+                    name="empresaArea"
+                    value={datos.empresaArea}
+                    onChange={cambiar}
+                    maxLength={150}
+                    placeholder="Área donde se presenta la necesidad"
+                  />
+                </label>
+              </div>
+
+              {/* =====================================
+                  NECESIDAD O CAMBIO
+              ===================================== */}
+
+              <h2>2. Cuéntanos qué necesitas</h2>
+
+              <div className="public-grid">
+                <label className="public-full">
+                  Título de la solicitud *
+
+                  <input
+                    className="form-control"
+                    name="asunto"
+                    value={datos.asunto}
+                    onChange={cambiar}
+                    required
+                    maxLength={200}
+                    placeholder={
+                      'Ej. Necesito buscar facturas por nombre'
+                    }
+                  />
+                </label>
+
+                <label className="public-full">
+                  Describe el problema o la necesidad *
+
+                  <textarea
+                    className="form-control"
+                    name="descripcion"
+                    rows={4}
+                    value={datos.descripcion}
+                    onChange={cambiar}
+                    required
+                    minLength={10}
+                    maxLength={4000}
+                    placeholder={
+                      'Explica qué ocurre o qué funcionalidad te gustaría tener.'
+                    }
+                  />
+                </label>
+
+                <label className="public-full">
+                  ¿Por qué necesitas este cambio? *
+
+                  <textarea
+                    className="form-control"
+                    name="razon"
+                    rows={3}
+                    value={datos.razon}
+                    onChange={cambiar}
+                    required
+                    maxLength={500}
+                    placeholder={
+                      'Explica cómo te ayudaría este cambio.'
+                    }
+                  />
+                </label>
+
+                <label className="public-full">
+                  ¿Cómo te afecta actualmente?
+                  (opcional)
+
+                  <textarea
+                    className="form-control"
+                    name="afectacionActual"
+                    rows={3}
+                    value={datos.afectacionActual}
+                    onChange={cambiar}
+                    maxLength={1000}
+                    placeholder={
+                      'Ej. Actualmente debo buscar una por una las facturas.'
+                    }
+                  />
+                </label>
+
+                <label className="public-full">
+                  ¿Cómo te gustaría que funcionara
+                  después del cambio? (opcional)
+
+                  <textarea
+                    className="form-control"
+                    name="estadoDeseado"
+                    rows={3}
+                    value={datos.estadoDeseado}
+                    onChange={cambiar}
+                    maxLength={2000}
+                    placeholder={
+                      'Ej. Quiero escribir el nombre del cliente y encontrar sus facturas fácilmente.'
+                    }
+                  />
+                </label>
+
+                <label>
+                  Urgencia percibida *
+
+                  <select
+                    className="form-select"
+                    name="idPrioridad"
+                    value={datos.idPrioridad}
+                    onChange={cambiar}
+                    required
+                  >
+                    <option value="">
+                      Selecciona la urgencia
+                    </option>
+
+                    {catalogos.prioridades.map((p) => (
+                      <option
+                        key={p.id}
+                        value={p.id}
                       >
-                        <option value="">No lo sé</option>
+                        {p.nombre}
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
-                        {sistemasConModulos.map((sistema) => (
-                          <optgroup
-                            key={sistema.id}
-                            label={sistema.nombre}
-                          >
-                            {catalogos.modulos
-                              .filter(
-                                (m) => m.idSistema === sistema.id
-                              )
-                              .map((m) => (
-                                <option key={m.id} value={m.id}>
-                                  {m.nombre}
-                                </option>
-                              ))}
-                          </optgroup>
-                        ))}
-                      </select>
-                    </Campo>
+                <label>
+                  Fecha deseada (opcional)
 
-                    <Campo
-                      id="idPrioridad"
-                      etiqueta="¿Qué tan urgente es? *"
-                      error={errores.idPrioridad}
-                    >
-                      <select
-                        id="campo-idPrioridad"
-                        className="form-select"
-                        name="idPrioridad"
-                        value={datos.idPrioridad}
-                        onChange={cambiar}
-                        aria-invalid={!!errores.idPrioridad}
+                  <input
+                    className="form-control"
+                    type="date"
+                    name="fechaLimite"
+                    value={datos.fechaLimite}
+                    onChange={cambiar}
+                  />
+                </label>
+
+                <label className="public-full">
+                  Información adicional (opcional)
+
+                  <textarea
+                    className="form-control"
+                    name="comentariosAdicionales"
+                    rows={2}
+                    value={datos.comentariosAdicionales}
+                    onChange={cambiar}
+                    maxLength={1000}
+                    placeholder={
+                      'Agrega cualquier detalle que pueda ayudar a comprender la solicitud.'
+                    }
+                  />
+                </label>
+              </div>
+
+              {/* =====================================
+                  EVIDENCIAS
+              ===================================== */}
+
+              <h2>3. Adjunta evidencias</h2>
+
+              <div className="public-evidence">
+                <p>
+                  Puedes incluir capturas de pantalla,
+                  documentos o imágenes que ayuden
+                  a explicar tu solicitud.
+                </p>
+
+                <label htmlFor="archivos-solicitud">
+                  Seleccionar archivos (opcional)
+                </label>
+
+                <input
+                  id="archivos-solicitud"
+                  type="file"
+                  className="form-control"
+                  accept=".jpg,.jpeg,.png,.pdf"
+                  multiple
+                  disabled={enviando}
+                  onChange={seleccionarArchivos}
+                />
+
+                <small>
+                  JPG, PNG o PDF. Máximo tres archivos
+                  de 5 MB cada uno.
+                </small>
+
+                {archivos.length > 0 && (
+                  <ul className="public-file-list">
+                    {archivos.map((archivo, indice) => (
+                      <li
+                        key={`${archivo.name}-${indice}`}
                       >
-                        <option value="">Selecciona</option>
+                        {archivo.name}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
 
-                        {catalogos.prioridades.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.nombre}
-                          </option>
-                        ))}
-                      </select>
-                    </Campo>
+              {/* =====================================
+                  CONFIRMACION
+              ===================================== */}
 
-                    <Campo
-                      id="descripcion"
-                      etiqueta="¿Qué problema o necesidad tienes? *"
-                      error={errores.descripcion}
-                      completo
-                    >
-                      <textarea
-                        id="campo-descripcion"
-                        className="form-control"
-                        name="descripcion"
-                        rows={4}
-                        value={datos.descripcion}
-                        onChange={cambiar}
-                        maxLength={4000}
-                        aria-invalid={!!errores.descripcion}
-                      />
-                    </Campo>
-
-                    <Campo
-                      id="razon"
-                      etiqueta="¿Por qué es importante? *"
-                      error={errores.razon}
-                      completo
-                    >
-                      <textarea
-                        id="campo-razon"
-                        className="form-control"
-                        name="razon"
-                        rows={3}
-                        value={datos.razon}
-                        onChange={cambiar}
-                        maxLength={500}
-                        aria-invalid={!!errores.razon}
-                      />
-                    </Campo>
-
-                    <Campo
-                      id="afectacionActual"
-                      etiqueta="¿Cómo te afecta hoy? (opcional)"
-                      completo
-                    >
-                      <textarea
-                        id="campo-afectacionActual"
-                        className="form-control"
-                        name="afectacionActual"
-                        rows={2}
-                        value={datos.afectacionActual}
-                        onChange={cambiar}
-                        maxLength={1000}
-                      />
-                    </Campo>
-
-                    <Campo
-                      id="estadoDeseado"
-                      etiqueta="¿Cómo esperas que quede después del cambio? (opcional)"
-                      completo
-                    >
-                      <textarea
-                        id="campo-estadoDeseado"
-                        className="form-control"
-                        name="estadoDeseado"
-                        rows={2}
-                        value={datos.estadoDeseado}
-                        onChange={cambiar}
-                        maxLength={2000}
-                      />
-                    </Campo>
-
-                    <Campo
-                      id="fechaLimite"
-                      etiqueta="¿Para qué fecha lo necesitas? (opcional)"
-                    >
-                      <input
-                        id="campo-fechaLimite"
-                        className="form-control"
-                        type="date"
-                        name="fechaLimite"
-                        value={datos.fechaLimite}
-                        onChange={cambiar}
-                      />
-                    </Campo>
-                  </div>
-                </>
-              )}
-
-              {paso === 2 && (
-                <>
-                  <h2>¿Tienes evidencias? (opcional)</h2>
-                  <p className="public-hint">
-                    Una captura del error o un documento ayuda
-                    mucho a entender tu solicitud.
-                  </p>
-
-                  <div className="public-evidence">
-                    <label htmlFor="archivos-solicitud">
-                      Seleccionar archivos
-                    </label>
-
-                    <input
-                      id="archivos-solicitud"
-                      type="file"
-                      className="form-control"
-                      accept=".jpg,.jpeg,.png,.pdf"
-                      multiple
-                      disabled={enviando}
-                      onChange={seleccionarArchivos}
-                    />
-
-                    <small>
-                      JPG, PNG o PDF. Máximo 3 archivos
-                      de 5 MB cada uno.
-                    </small>
-
-                    {archivos.length > 0 && (
-                      <ul className="public-file-list">
-                        {archivos.map((archivo, indice) => (
-                          <li key={`${archivo.name}-${indice}`}>
-                            {archivo.name}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                </>
-              )}
-
-              {paso === 3 && (
-                <>
-                  <h2>Revisa y envía</h2>
-                  <p className="public-hint">
-                    Confirma que todo esté bien. Puedes volver
-                    atrás para corregir algo.
-                  </p>
-
-                  <dl className="public-review">
-                    <div>
-                      <dt>Nombre</dt>
-                      <dd>{datos.nombre}</dd>
-                    </div>
-                    <div>
-                      <dt>Correo</dt>
-                      <dd>{datos.correo}</dd>
-                    </div>
-                    {datos.cooperativa && (
-                      <div>
-                        <dt>Cooperativa</dt>
-                        <dd>{datos.cooperativa}</dd>
-                      </div>
-                    )}
-                    <div>
-                      <dt>Título</dt>
-                      <dd>{datos.asunto}</dd>
-                    </div>
-                    <div>
-                      <dt>Parte del sistema</dt>
-                      <dd>{moduloElegido || 'No indicado'}</dd>
-                    </div>
-                    <div>
-                      <dt>Urgencia</dt>
-                      <dd>{prioridadElegida || '—'}</dd>
-                    </div>
-                    <div className="public-full">
-                      <dt>Qué necesitas</dt>
-                      <dd>{datos.descripcion}</dd>
-                    </div>
-                    <div className="public-full">
-                      <dt>Por qué es importante</dt>
-                      <dd>{datos.razon}</dd>
-                    </div>
-                    {datos.estadoDeseado && (
-                      <div className="public-full">
-                        <dt>Cómo esperas que quede</dt>
-                        <dd>{datos.estadoDeseado}</dd>
-                      </div>
-                    )}
-                    <div className="public-full">
-                      <dt>Evidencias</dt>
-                      <dd>
-                        {archivos.length
-                          ? archivos.map((a) => a.name).join(', ')
-                          : 'Sin archivos'}
-                      </dd>
-                    </div>
-                  </dl>
-
-                  <p className="public-helper">
-                    Tu solicitud llegará al comité de cambios.
-                    Un experto puede agregar su análisis técnico
-                    para ayudar a decidir.
-                  </p>
-                </>
-              )}
+              <p className="public-helper">
+                Los campos marcados con * son obligatorios.
+                La solicitud se enviará directamente
+                al comité de control de cambios.
+                No necesitas identificar el módulo,
+                crear una rama Git ni preparar
+                documentación técnica.
+              </p>
 
               {error && (
                 <div
@@ -852,41 +713,18 @@ export default function SolicitudPublica() {
                 </div>
               )}
 
-              <div className="public-nav">
-                {paso > 0 && (
-                  <button
-                    type="button"
-                    className="btn btn-outline-secondary"
-                    onClick={anterior}
-                    disabled={enviando}
-                  >
-                    ← Atrás
-                  </button>
-                )}
-
-                {paso < PASOS.length - 1 ? (
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={siguiente}
-                  >
-                    Siguiente →
-                  </button>
-                ) : (
-                  <button
-                    type="submit"
-                    className="btn btn-primary public-submit"
-                    disabled={
-                      enviando ||
-                      !catalogos.prioridades.length
-                    }
-                  >
-                    {enviando
-                      ? 'Registrando solicitud…'
-                      : 'Enviar solicitud'}
-                  </button>
-                )}
-              </div>
+              <button
+                type="submit"
+                className="btn btn-primary public-submit"
+                disabled={
+                  enviando ||
+                  !catalogos.prioridades.length
+                }
+              >
+                {enviando
+                  ? 'Guardando solicitud…'
+                  : 'Enviar solicitud al comité'}
+              </button>
             </form>
           </>
         )}

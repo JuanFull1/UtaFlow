@@ -1,87 +1,200 @@
 
-
-import { useEffect,   useRef} from 'react'
-import SelectorTarjetas from './SelectorTarjetas.jsx'
-
-
-const TIPOS_ITIL = [
-  {
-    valor: 'ESTANDAR',
-    etiqueta: 'Estándar',
-    descripcion: 'Cambio rutinario de bajo riesgo',
-  },
-  {
-    valor: 'NORMAL',
-    etiqueta: 'Normal',
-    descripcion: 'Requiere revisión del comité',
-  },
-  {
-    valor: 'EMERGENCIA',
-    etiqueta: 'Emergencia',
-    descripcion: 'Atención y evaluación prioritaria',
-  },
-]
+import { useEffect, useId, useRef } from 'react'
+import './FormularioSolicitudInterna.css'
 
 const MANTENIMIENTOS = [
   {
     valor: 'CORRECTIVO',
     etiqueta: 'Correctivo',
-    descripcion: 'Corrige errores o fallas',
-  },
-  {
-    valor: 'ADAPTATIVO',
-    etiqueta: 'Adaptativo',
-    descripcion: 'Se adapta a cambios del entorno',
+    descripcion: 'Corregir errores',
   },
   {
     valor: 'PERFECTIVO',
     etiqueta: 'Perfectivo',
-    descripcion: 'Mejora o agrega funcionalidades',
+    descripcion: 'Mejorar o agregar funciones',
+  },
+  {
+    valor: 'ADAPTATIVO',
+    etiqueta: 'Adaptativo',
+    descripcion: 'Adaptar el sistema',
   },
   {
     valor: 'PREVENTIVO',
     etiqueta: 'Preventivo',
-    descripcion: 'Previene problemas futuros',
+    descripcion: 'Prevenir problemas',
   },
 ]
 
-const COMPONENTES = [
-  'Frontend / interfaz web',
-  'API / backend',
-  'Base de datos SQL Server',
-  'Autenticación JWT y roles',
-  'Gestión de usuarios',
-  'Reportes y documentos',
-  'Integraciones externas',
-  'Despliegue y configuración',
-  'Pruebas automatizadas',
-  'Documentación',
+const TIPOS_ITIL = [
+  {
+    valor: 'ESTANDAR',
+    etiqueta: 'Estándar',
+    descripcion: 'Cambio habitual',
+  },
+  {
+    valor: 'NORMAL',
+    etiqueta: 'Normal',
+    descripcion: 'Cambio planificado',
+  },
+  {
+    valor: 'EMERGENCIA',
+    etiqueta: 'Emergencia',
+    descripcion: 'Atención urgente',
+  },
 ]
 
-const RIESGOS = [
-  'Modifica datos o estructura de la base de datos',
-  'Afecta funciones esenciales del sistema',
-  'Puede interrumpir el servicio',
-  'Afecta la autenticación o los permisos',
-  'Es difícil revertir el cambio',
-]
-
-function Campo({ titulo, nombre, valor, onChange, filas = 3, maxLength }) {
+function Flecha() {
   return (
-    <label>
-      {titulo}
+    <svg
+      width="19"
+      height="19"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M5 12h14" />
+      <path d="m13 6 6 6-6 6" />
+    </svg>
+  )
+}
+
+function Clip() {
+  return (
+    <svg
+      width="21"
+      height="21"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="m21.4 11.6-8.5 8.5a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5" />
+    </svg>
+  )
+}
+
+function EncabezadoSeccion({ numero, titulo, subtitulo }) {
+  return (
+    <div className="ufp-section-head">
+      <span className="ufp-section-number">
+        {numero}
+      </span>
+
+      <div>
+        <h3>{titulo}</h3>
+
+        {subtitulo && (
+          <p>{subtitulo}</p>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function CampoTexto({
+  titulo,
+  nombre,
+  valor,
+  onChange,
+  filas = 3,
+  maxLength = 1000,
+  requerido = false,
+  minLength,
+  placeholder = '',
+}) {
+  return (
+    <label className="ufp-field">
+      <span className="ufp-label">
+        {titulo}
+        {requerido && (
+          <span className="ufp-required"> *</span>
+        )}
+      </span>
+
       <textarea
-        className="form-control"
+        className="form-control ufp-control"
         name={nombre}
-        rows={filas}
-        maxLength={maxLength}
         value={valor ?? ''}
         onChange={onChange}
+        rows={filas}
+        maxLength={maxLength}
+        minLength={minLength}
+        required={requerido}
+        placeholder={placeholder}
       />
     </label>
   )
 }
 
+function GrupoOpciones({
+  titulo,
+  nombre,
+  valor,
+  opciones,
+  onChange,
+  requerido = false,
+}) {
+  return (
+    <fieldset className="ufp-options">
+      <legend className="ufp-label">
+        {titulo}
+        {requerido && (
+          <span className="ufp-required"> *</span>
+        )}
+      </legend>
+
+      <div className="ufp-options-grid">
+        {opciones.map((opcion) => {
+          const seleccionado =
+            String(valor ?? '') === String(opcion.valor)
+
+          return (
+            <label
+              key={opcion.valor}
+              className={
+                'ufp-option-card' +
+                (seleccionado ? ' is-selected' : '')
+              }
+            >
+              <input
+                type="radio"
+                name={nombre}
+                value={opcion.valor}
+                checked={seleccionado}
+                onChange={onChange}
+                required={requerido}
+              />
+
+              <span className="ufp-option-content">
+                <span className="ufp-option-name">
+                  {opcion.etiqueta}
+                </span>
+
+                <span className="ufp-option-description">
+                  {opcion.descripcion}
+                </span>
+              </span>
+
+              <span
+                className="ufp-option-check"
+                aria-hidden="true"
+              >
+                ✓
+              </span>
+            </label>
+          )
+        })}
+      </div>
+    </fieldset>
+  )
+}
 
 function ArchivoSeleccionado({ archivo, onQuitar }) {
   const imagenRef = useRef(null)
@@ -92,9 +205,7 @@ function ArchivoSeleccionado({ archivo, onQuitar }) {
   ].includes(archivo.type)
 
   useEffect(() => {
-    if (!esImagen || !imagenRef.current) {
-      return
-    }
+    if (!esImagen || !imagenRef.current) return
 
     const imagen = imagenRef.current
     const url = URL.createObjectURL(archivo)
@@ -108,20 +219,21 @@ function ArchivoSeleccionado({ archivo, onQuitar }) {
   }, [archivo, esImagen])
 
   return (
-    <div className="uf-file-selected">
+    <div className="ufp-file">
       {esImagen ? (
         <img
           ref={imagenRef}
+          className="ufp-file-preview"
           alt={`Vista previa de ${archivo.name}`}
         />
       ) : (
-        <span className="uf-file-symbol">
-          PDF
-        </span>
+        <span className="ufp-file-pdf">PDF</span>
       )}
 
-      <div>
-        <strong>{archivo.name}</strong>
+      <div className="ufp-file-info">
+        <strong title={archivo.name}>
+          {archivo.name}
+        </strong>
 
         <small>
           {(archivo.size / 1024).toFixed(0)} KB
@@ -129,9 +241,10 @@ function ArchivoSeleccionado({ archivo, onQuitar }) {
       </div>
 
       <button
-        className="btn btn-sm btn-outline-danger"
         type="button"
+        className="ufp-file-remove"
         onClick={onQuitar}
+        aria-label={`Quitar ${archivo.name}`}
       >
         Quitar
       </button>
@@ -139,452 +252,423 @@ function ArchivoSeleccionado({ archivo, onQuitar }) {
   )
 }
 
-
 export default function FormularioSolicitudInterna({
   datos,
   catalogos,
   usuario,
-  experto,
-  ocupado,
+  experto = false,
+  ocupado = false,
   archivos = [],
   onChange,
   onSeleccionarArchivos,
   onQuitarArchivo,
   onSubmit,
 }) {
-  function seleccionar(nombre, valor) {
-    onChange({
-      target: { name: nombre, value: valor },
-    })
-  }
+  const idArchivos = useId()
 
-  function cambiarLista(nombre, opcion, checked) {
-    const actuales = String(datos[nombre] || '')
-      .split(';')
-      .filter(Boolean)
-
-    const nuevos = checked
-      ? [...new Set([...actuales, opcion])]
-      : actuales.filter((elemento) => elemento !== opcion)
-
-    seleccionar(nombre, nuevos.join(';'))
-  }
-
-  const componentesActuales = String(
-    datos.componentesAfectados || ''
-  ).split(';')
-
-  const modulosDelSistema = (catalogos.modulos || []).filter(
-    (m) => String(m.idSistema) === String(datos.idSistema)
-  )
-
-  const riesgosActuales = String(
-    datos.riesgosIniciales || ''
-  ).split(';')
+  const prioridades = catalogos?.prioridades || []
+  const sistemas = catalogos?.sistemas || []
 
   return (
-    <section className="uf-card uf-internal-form">
-      <h2>
-        {experto
-          ? 'Nueva solicitud técnica'
-          : 'Nueva propuesta de cambio'}
-      </h2>
+    <section className="uf-card uf-propuesta">
+      {/* CABECERA */}
 
-      <p className="text-muted">
-        {experto
-          ? 'Registra una solicitud técnica con su clasificación, componentes, impacto y evidencias. Llega directo al comité y después puedes completar tu análisis.'
-          : 'Describe la propuesta, los sistemas afectados y los posibles riesgos. La propuesta llega directo al comité; el experto puede agregar su análisis técnico como apoyo.'}
-      </p>
+      <div className="ufp-hero">
+        <div className="ufp-hero-content">
+          <span className="ufp-eyebrow">
+            ENVÍO · 01 / 06
+          </span>
 
-      <form className="uf-form" onSubmit={onSubmit}>
+          <h2>
+            {experto
+              ? 'Nueva solicitud técnica'
+              : 'Nueva propuesta de cambio'}
+          </h2>
 
-        {/* 1. IDENTIFICACIÓN */}
-        <div className="uf-form-section">
-          <h3>1. Identificación</h3>
+          <p>
+            Completa los datos de tu solicitud.
+          </p>
+        </div>
 
-          <div className="uf-facts">
-            <div>
-              <b>Número</b>
-              <span>Se asignará al registrar</span>
-            </div>
+        <div className="ufp-destination">
+          <span className="ufp-destination-dot" />
+          Destino: Comité
+        </div>
+      </div>
 
-            <div>
-              <b>Solicitante</b>
-              <span>{usuario?.nombre || 'Usuario actual'}</span>
-            </div>
+      {/* INFORMACION GENERAL */}
 
-            <div>
-              <b>Fecha de solicitud</b>
-              <span>{new Date().toLocaleDateString('es-EC')}</span>
-            </div>
+      <div className="ufp-summary">
+        <div>
+          <span>Solicitante</span>
+          <strong>
+            {usuario?.nombre || 'Usuario actual'}
+          </strong>
+        </div>
 
-            <div>
-              <b>Analizador</b>
-              <span>
-                {experto
-                  ? 'Por registrar en la evaluación'
-                  : 'Pendiente de asignación'}
+        <div>
+          <span>Fecha</span>
+          <strong>
+            {new Date().toLocaleDateString('es-EC')}
+          </strong>
+        </div>
+
+        <div>
+          <span>Referencia</span>
+          <strong>Automática</strong>
+        </div>
+      </div>
+
+      <form
+        className="uf-form ufp-form"
+        onSubmit={onSubmit}
+      >
+        {/* ========================================
+            1. INFORMACION
+        ======================================== */}
+
+        <div className="ufp-section">
+          <EncabezadoSeccion
+            numero="01"
+            titulo="Información de la solicitud"
+          />
+
+          <div className="ufp-fields">
+            <label className="ufp-field">
+              <span className="ufp-label">
+                Título de la solicitud
+                <span className="ufp-required"> *</span>
               </span>
-            </div>
-          </div>
 
-          <label>
-            Título de la solicitud *
-            <input
-              className="form-control"
-              name="asunto"
-              maxLength={200}
-              required
-              value={datos.asunto}
-              onChange={onChange}
-              placeholder="Ej. Mejorar la autenticación del sistema"
-            />
-          </label>
-
-          <div className="uf-form-grid">
-            <label>
-              Sistema o proyecto *
-              <select
-                className="form-select"
-                name="idSistema"
-                required
-                value={datos.idSistema}
-                onChange={(e) => {
-                  onChange(e)
-                  // El módulo depende del sistema elegido.
-                  seleccionar('moduloAfectado', '')
-                }}
-              >
-                <option value="">Seleccionar sistema</option>
-
-                {catalogos.sistemas
-                  .filter((s) => s.nombre !== 'Por clasificar')
-                  .map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.nombre}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label>
-              Módulo afectado
-              <select
-                className="form-select"
-                name="moduloAfectado"
-                value={datos.moduloAfectado}
-                onChange={onChange}
-                disabled={!datos.idSistema}
-              >
-                <option value="">
-                  {!datos.idSistema
-                    ? 'Primero elige el sistema'
-                    : modulosDelSistema.length
-                      ? 'Sin módulo específico'
-                      : 'Este sistema aún no tiene módulos'}
-                </option>
-
-                {modulosDelSistema.map((m) => (
-                  <option key={m.id} value={m.nombre}>
-                    {m.nombre}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label>
-              Cooperativa
               <input
-                className="form-control"
-                name="empresaArea"
-                maxLength={150}
-                value={datos.empresaArea}
+                type="text"
+                className="form-control ufp-control"
+                name="asunto"
+                required
+                maxLength={200}
+                value={datos.asunto ?? ''}
                 onChange={onChange}
-                placeholder="Ej. Cooperativa de transporte"
+                placeholder="Ej. Agregar filtros en la búsqueda de viajes"
               />
             </label>
 
-            <label>
-              Versión actual
+            <div className="ufp-two-columns">
+              {!experto && (
+                <label className="ufp-field">
+                  <span className="ufp-label">
+                    Sistema o proyecto
+                    <span className="ufp-required"> *</span>
+                  </span>
+
+                  <select
+                    className="form-select ufp-control"
+                    name="idSistema"
+                    value={datos.idSistema ?? ''}
+                    onChange={onChange}
+                    required
+                  >
+                    <option value="">
+                      Selecciona un sistema
+                    </option>
+
+                    {sistemas.map((sistema) => (
+                      <option
+                        key={sistema.id}
+                        value={sistema.id}
+                      >
+                        {sistema.nombre}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+
+              <label className="ufp-field">
+                <span className="ufp-label">
+                  Módulo relacionado
+                  <span className="ufp-optional">Opcional</span>
+                </span>
+
+                <input
+                  className="form-control ufp-control"
+                  name="moduloAfectado"
+                  maxLength={150}
+                  value={datos.moduloAfectado ?? ''}
+                  onChange={onChange}
+                  placeholder="Ej. Reservas, pagos o nuevo módulo"
+                />
+              </label>
+            </div>
+
+            <CampoTexto
+              titulo="Descripción del cambio"
+              nombre="descripcion"
+              valor={datos.descripcion}
+              onChange={onChange}
+              filas={4}
+              maxLength={4000}
+              minLength={10}
+              requerido
+              placeholder="Describe qué necesitas cambiar o incorporar."
+            />
+
+            <CampoTexto
+              titulo="Justificación"
+              nombre="razon"
+              valor={datos.razon}
+              onChange={onChange}
+              filas={3}
+              maxLength={500}
+              requerido
+              placeholder="¿Por qué es necesario?"
+            />
+
+            <div className="ufp-two-columns">
+              <CampoTexto
+                titulo="Situación actual"
+                nombre="afectacionActual"
+                valor={datos.afectacionActual}
+                onChange={onChange}
+                maxLength={1000}
+                placeholder="¿Qué ocurre actualmente?"
+              />
+
+              <CampoTexto
+                titulo="Estado deseado"
+                nombre="estadoDeseado"
+                valor={datos.estadoDeseado}
+                onChange={onChange}
+                maxLength={2000}
+                placeholder="¿Qué resultado esperas?"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* ========================================
+            2. CLASIFICACION
+        ======================================== */}
+
+        <div className="ufp-section">
+          <EncabezadoSeccion
+            numero="02"
+            titulo="Clasificación"
+          />
+
+          <div className="ufp-fields">
+            <GrupoOpciones
+              titulo="Tipo de mantenimiento"
+              nombre="tipoMantenimiento"
+              valor={datos.tipoMantenimiento}
+              opciones={MANTENIMIENTOS}
+              onChange={onChange}
+              requerido
+            />
+
+            {!experto && (
+              <GrupoOpciones
+                titulo="Tipo de cambio ITIL"
+                nombre="codigoTipoCambio"
+                valor={
+                  datos.codigoTipoCambio || 'NORMAL'
+                }
+                opciones={TIPOS_ITIL}
+                onChange={onChange}
+                requerido
+              />
+            )}
+
+            <div className="ufp-two-columns">
+              <label className="ufp-field">
+                <span className="ufp-label">
+                  Prioridad
+                  <span className="ufp-required"> *</span>
+                </span>
+
+                <select
+                  className="form-select ufp-control"
+                  name="idPrioridad"
+                  value={datos.idPrioridad ?? ''}
+                  onChange={onChange}
+                  required
+                >
+                  <option value="">
+                    Selecciona una prioridad
+                  </option>
+
+                  {prioridades.map((prioridad) => (
+                    <option
+                      key={prioridad.id}
+                      value={prioridad.id}
+                    >
+                      {prioridad.nombre}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="ufp-field">
+                <span className="ufp-label">
+                  Fecha deseada
+                  <span className="ufp-optional">
+                    Opcional
+                  </span>
+                </span>
+
+                <input
+                  type="date"
+                  className="form-control ufp-control"
+                  name="fechaLimite"
+                  value={datos.fechaLimite ?? ''}
+                  onChange={onChange}
+                />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        {/* ========================================
+            3. DATOS ADICIONALES
+        ======================================== */}
+
+        <details className="ufp-extra">
+          <summary>
+            <span>
+              <strong>Detalles adicionales</strong>
+              <small>Información opcional</small>
+            </span>
+
+            <span
+              className="ufp-expand-icon"
+              aria-hidden="true"
+            >
+              +
+            </span>
+          </summary>
+
+          <div className="ufp-extra-content">
+            <label className="ufp-field">
+              <span className="ufp-label">
+                Versión actual
+              </span>
+
               <input
-                className="form-control"
+                className="form-control ufp-control"
                 name="versionSoftware"
                 maxLength={50}
-                value={datos.versionSoftware}
+                value={datos.versionSoftware ?? ''}
                 onChange={onChange}
-                placeholder="Ej. 1.0.0"
+                placeholder="Ej. 1.2.0"
               />
             </label>
-          </div>
-        </div>
 
-        {/* 2. CLASIFICACIÓN */}
-        <div className="uf-form-section">
-          <h3>2. Clasificación del cambio</h3>
-
-          <SelectorTarjetas
-            titulo="Tipo de mantenimiento *"
-            opciones={MANTENIMIENTOS}
-            valor={datos.tipoMantenimiento}
-            onChange={(v) =>
-              seleccionar('tipoMantenimiento', v)
-            }
-          />
-
-          {!datos.tipoMantenimiento && (
-            <small className="text-danger">
-              Selecciona el tipo de mantenimiento.
-            </small>
-          )}
-
-          <SelectorTarjetas
-            titulo="Tipo de cambio ITIL *"
-            opciones={TIPOS_ITIL}
-            valor={datos.codigoTipoCambio}
-            onChange={(v) =>
-              seleccionar('codigoTipoCambio', v)
-            }
-          />
-
-          <h3>Componentes afectados</h3>
-
-          <p className="text-muted small">
-            Selecciona los elementos que podrían modificarse.
-          </p>
-
-          <div className="uf-checkbox-grid">
-            {COMPONENTES.map((componente) => (
-              <label key={componente} className="uf-option-check">
-                <input
-                  type="checkbox"
-                  checked={componentesActuales.includes(componente)}
-                  onChange={(e) =>
-                    cambiarLista(
-                      'componentesAfectados',
-                      componente,
-                      e.target.checked
-                    )
-                  }
-                />
-
-                <span>{componente}</span>
-              </label>
-            ))}
-          </div>
-        </div>
-
-        {/* 3. DESCRIPCIÓN */}
-        <div className="uf-form-section">
-          <h3>3. Descripción y justificación</h3>
-
-          <label>
-            Descripción del cambio *
-            <textarea
-              className="form-control"
-              name="descripcion"
-              required
-              minLength={10}
-              maxLength={4000}
-              rows={5}
-              value={datos.descripcion}
+            <CampoTexto
+              titulo="Consecuencia de no realizar el cambio"
+              nombre="consecuenciaNoHacer"
+              valor={datos.consecuenciaNoHacer}
               onChange={onChange}
-              placeholder="Describe el problema, la necesidad y el cambio solicitado."
-            />
-          </label>
-
-          <Campo
-            titulo="Situación o afectación actual"
-            nombre="afectacionActual"
-            valor={datos.afectacionActual}
-            onChange={onChange}
-            maxLength={1000}
-          />
-
-          <Campo
-            titulo="Estado deseado después del cambio"
-            nombre="estadoDeseado"
-            valor={datos.estadoDeseado}
-            onChange={onChange}
-            maxLength={2000}
-          />
-
-          <label>
-            Justificación *
-            <textarea
-              className="form-control"
-              name="razon"
-              required
-              maxLength={500}
-              rows={3}
-              value={datos.razon}
-              onChange={onChange}
-              placeholder="Explica por qué se necesita este cambio."
-            />
-          </label>
-
-          <Campo
-            titulo="Consecuencia de no realizar el cambio"
-            nombre="consecuenciaNoHacer"
-            valor={datos.consecuenciaNoHacer}
-            onChange={onChange}
-            maxLength={1000}
-          />
-        </div>
-
-        {/* 4. IMPACTO Y RIESGO */}
-        <div className="uf-form-section">
-          <h3>4. Prioridad y riesgo</h3>
-
-          <p className="text-muted small">
-            El impacto y el costo los estima el experto en su evaluación
-            técnica.
-          </p>
-
-          <label>
-            Prioridad de la solicitud *
-            <select
-              className="form-select"
-              name="idPrioridad"
-              required
-              value={datos.idPrioridad}
-              onChange={onChange}
-            >
-              <option value="">Selecciona la prioridad</option>
-
-              {catalogos.prioridades.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.nombre}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <h3>Cuestionario de riesgos iniciales</h3>
-
-          <div className="uf-checkbox-grid">
-            {RIESGOS.map((riesgo) => (
-              <label key={riesgo} className="uf-option-check">
-                <input
-                  type="checkbox"
-                  checked={riesgosActuales.includes(riesgo)}
-                  onChange={(e) =>
-                    cambiarLista(
-                      'riesgosIniciales',
-                      riesgo,
-                      e.target.checked
-                    )
-                  }
-                />
-                <span>{riesgo}</span>
-              </label>
-            ))}
-          </div>
-        </div>
-
-        {/* 5. PLANIFICACIÓN INICIAL */}
-        <div className="uf-form-section">
-          <h3>5. Planificación inicial</h3>
-
-          <Campo
-            titulo="Requisitos previos y dependencias"
-            nombre="dependenciasPrevias"
-            valor={datos.dependenciasPrevias}
-            onChange={onChange}
-            maxLength={1000}
-          />
-
-          {experto && (
-            <Campo
-              titulo="Archivos previstos (una ruta por línea)"
-              nombre="archivosSugeridos"
-              valor={datos.archivosSugeridos}
-              onChange={onChange}
+              filas={3}
               maxLength={1000}
-              filas={4}
             />
-          )}
-
-          <div className="uf-form-grid">
-            <label>
-              Fecha límite deseada
-              <input
-                className="form-control"
-                type="date"
-                name="fechaLimite"
-                value={datos.fechaLimite}
-                onChange={onChange}
-              />
-            </label>
           </div>
-        </div>
+        </details>
 
-        {/* 6. EVIDENCIAS */}
-        <div className="uf-form-section">
-          <h3>6. Evidencias de la solicitud</h3>
+        {/* ========================================
+            4. EVIDENCIAS
+        ======================================== */}
 
-          <p className="text-muted small">
-            Puedes adjuntar hasta 3 capturas PNG/JPG o
-            documentos PDF, de máximo 5 MB cada uno.
-          </p>
+        <div className="ufp-section">
+          <EncabezadoSeccion
+            numero="03"
+            titulo="Evidencias"
+            subtitulo="PDF o imágenes, hasta 3 archivos de 5 MB."
+          />
 
-          <label>
-            Seleccionar imágenes o documentos
+          <div className="ufp-upload">
+            <span className="ufp-upload-icon">
+              <Clip />
+            </span>
+
+            <div className="ufp-upload-content">
+              <label
+                htmlFor={idArchivos}
+                className="ufp-upload-title"
+              >
+                Adjuntar archivos
+              </label>
+
+              <span>
+                Puedes seleccionar varios archivos.
+              </span>
+            </div>
+
             <input
+              id={idArchivos}
               type="file"
-              className="form-control"
+              className="ufp-file-input"
               accept=".png,.jpg,.jpeg,.pdf"
               multiple
-              onChange={(e) => {
+              disabled={ocupado}
+              onChange={(evento) => {
                 onSeleccionarArchivos(
-                  Array.from(e.target.files || [])
+                  Array.from(
+                    evento.target.files || []
+                  )
                 )
-                e.target.value = ''
+
+                evento.target.value = ''
               }}
             />
-          </label>
-
-          <div className="uf-files-grid">
-            {archivos.map((archivo, indice) => (
-              <ArchivoSeleccionado
-                key={`${archivo.name}-${indice}`}
-                archivo={archivo}
-                onQuitar={() => onQuitarArchivo(indice)}
-              />
-            ))}
           </div>
 
-          {archivos.length === 0 && (
-            <small className="text-muted">
-              No se han seleccionado evidencias.
-            </small>
+          {archivos.length > 0 && (
+            <div className="ufp-files-list">
+              {archivos.map((archivo, indice) => (
+                <ArchivoSeleccionado
+                  key={`${archivo.name}-${indice}`}
+                  archivo={archivo}
+                  onQuitar={() =>
+                    onQuitarArchivo(indice)
+                  }
+                />
+              ))}
+            </div>
           )}
         </div>
 
-        <div className="uf-form-actions">
+        {/* ========================================
+            ENVIO
+        ======================================== */}
+
+        <div className="ufp-footer">
+          <div className="ufp-footer-info">
+            <span className="ufp-footer-mark">✓</span>
+            <div>
+              <strong>Listo para enviar</strong>
+              <small>
+                La solicitud llegará al comité.
+              </small>
+            </div>
+          </div>
+
           <button
+            className="ufp-submit"
             type="submit"
-            className="btn btn-primary"
             disabled={
               ocupado ||
-              !datos.tipoMantenimiento ||
-              !catalogos.sistemas.length ||
-              !catalogos.prioridades.length
+              !prioridades.length ||
+              (!experto && !sistemas.length)
             }
           >
-            {ocupado
-              ? 'Registrando solicitud…'
-              : experto
-                ? 'Registrar y continuar con evaluación'
-                : 'Registrar propuesta de cambio'}
+            <span>
+              {ocupado
+                ? 'Guardando…'
+                : 'Enviar al comité'}
+            </span>
+
+            {!ocupado && <Flecha />}
           </button>
         </div>
-
-        <p className="uf-hint">
-          Las evidencias se subirán cuando la solicitud
-          haya sido registrada correctamente.
-          El resultado final dependerá de la evaluación
-          técnica y de la decisión del comité.
-        </p>
       </form>
     </section>
   )

@@ -249,6 +249,25 @@ export async function apiAutenticada(ruta, opciones = {}) {
     )
   }
 
+  if (
+    respuesta.status === 409 &&
+    method.toUpperCase() === 'POST' &&
+    /^\/api\/github\/asignaciones\/\d+$/.test(ruta)
+  ) {
+    const detalle = await respuesta.json().catch(() => null)
+
+    if (
+      typeof detalle?.mensaje === 'string' &&
+      detalle.mensaje.trim()
+    ) {
+      throw new AuthError(
+        detalle.mensaje.trim().slice(0, 300),
+        'HTTP',
+        409
+      )
+    }
+  }
+
   if (!respuesta.ok) {
     throw new AuthError(
       respuesta.status === 409
@@ -390,4 +409,5 @@ export async function subirAdjuntoInterno(idSolicitud, archivo) {
 
   return respuesta.json()
 }
+
 

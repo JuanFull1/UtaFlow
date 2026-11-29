@@ -23,6 +23,9 @@ public sealed partial class SqlSolicitudesInternasRepository
             """
             SELECT
                 c.IdSolicitud,
+                c.IdImplementador,
+                c.IdRevisor,
+                c.IdCierre,
                 c.FechaInicio,
                 impl.Nombre AS Implementador,
                 c.FechaImplementacion,
@@ -121,7 +124,7 @@ public sealed partial class SqlSolicitudesInternasRepository
         await conexion.OpenAsync(ct);
 
         await using var comando = new SqlCommand(
-            "dbo.sp_RegistrarRevision",
+            "dbo.sp_RegistrarRevisionAuditada",
             conexion
         )
         {
@@ -151,7 +154,7 @@ public sealed partial class SqlSolicitudesInternasRepository
         await conexion.OpenAsync(ct);
 
         await using var comando = new SqlCommand(
-            "dbo.sp_CerrarCambio",
+            "dbo.sp_CerrarCambioAuditado",
             conexion
         )
         {
@@ -203,3 +206,4 @@ public sealed partial class SqlSolicitudesInternasRepository
         return await FilasAsync(lector, ct);
     }
 }
+

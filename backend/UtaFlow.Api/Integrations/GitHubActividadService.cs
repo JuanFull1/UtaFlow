@@ -42,7 +42,7 @@ public sealed class GitHubActividadService
         repositorio = !string.IsNullOrWhiteSpace(configurado) &&
                       RepoValido.IsMatch(configurado)
             ? configurado
-            : "JuanFull1/UtaFlow";
+            : "JuanFull1/EcuaRutas";
 
         http.BaseAddress = new Uri("https://api.github.com/");
         http.Timeout = TimeSpan.FromSeconds(8);
@@ -51,14 +51,10 @@ public sealed class GitHubActividadService
         http.DefaultRequestHeaders.Accept.Add(
             new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
 
-        // El token es opcional: solo aumenta el límite de consultas.
-        var token = configuracion["GitHub:Token"];
-
-        if (!string.IsNullOrWhiteSpace(token))
-        {
-            http.DefaultRequestHeaders.Authorization =
-                new AuthenticationHeaderValue("Bearer", token);
-        }
+        http.DefaultRequestHeaders.TryAddWithoutValidation(
+            "X-GitHub-Api-Version",
+            "2026-03-10"
+        );
     }
 
     public async Task<ResultadoGitHub> BuscarAsync(
@@ -157,7 +153,7 @@ public sealed class GitHubActividadService
         }
         catch (Exception ex) when (
             ex is HttpRequestException or TaskCanceledException
-                or JsonException or KeyNotFoundException)
+                or JsonException or KeyNotFoundException or GitHubConsultaException)
         {
             if (ct.IsCancellationRequested) throw;
 

@@ -1,0 +1,330 @@
+.uf-github-profile {
+  position: fixed;
+  z-index: 1045;
+  right: 24px;
+  bottom: 24px;
+  font-family: inherit;
+  color: #17243d;
+}
+
+.uf-github-profile * {
+  box-sizing: border-box;
+}
+
+.uf-github-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 13px 19px;
+  border: 0;
+  border-radius: 15px;
+  background: #24292f;
+  color: white;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 8px 25px #17243d25;
+}
+
+.uf-github-trigger:hover {
+  background: #39414a;
+}
+
+.uf-gh-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #efbf63;
+}
+
+.uf-gh-dot.verified {
+  background: #49ca8a;
+}
+
+.uf-github-panel {
+  position: absolute;
+  width: 390px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 115px);
+  overflow-y: auto;
+  right: 0;
+  bottom: 64px;
+  background: #fff;
+  border: 1px solid #dfe6f4;
+  border-radius: 22px;
+  box-shadow: 0 14px 50px #17243d26;
+}
+
+.uf-gh-header {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 21px 18px;
+  border-bottom: 1px solid #edf0f7;
+}
+
+.uf-gh-brand {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  color: #fff;
+  background: #24292f;
+  border-radius: 14px;
+}
+
+.uf-gh-heading {
+  flex: 1;
+}
+
+.uf-gh-heading small {
+  font-size: 9px;
+  letter-spacing: .7px;
+  color: #697b98;
+  font-weight: 800;
+}
+
+.uf-gh-heading h2 {
+  margin: 4px 0 0;
+  font-size: 19px;
+  font-weight: 800;
+  color: #17243d;
+}
+
+.uf-gh-close {
+  background: #f5f7fb;
+  color: #62718b;
+  border: 0;
+  border-radius: 9px;
+  width: 30px;
+  height: 30px;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.uf-gh-body {
+  padding: 22px;
+}
+
+.uf-gh-body p {
+  color: #66758d;
+  font-size: 13px;
+  line-height: 1.65;
+  margin: 14px 0;
+}
+
+.uf-gh-identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 17px;
+}
+
+.uf-gh-identity img {
+  height: 65px;
+  width: 65px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid #dde5f1;
+}
+
+.uf-gh-identity h3 {
+  font-size: 19px;
+  font-weight: 800;
+  margin: 7px 0 3px;
+}
+
+.uf-gh-identity small {
+  font-size: 11px;
+  color: #687893;
+}
+
+.uf-gh-badge {
+  display: inline-block;
+  font-weight: 800;
+  font-size: 11px;
+  padding: 5px 9px;
+  border-radius: 7px;
+}
+
+.uf-gh-badge.success {
+  color: #147b47;
+  background: #e3f6e9;
+}
+
+.uf-gh-badge.pending {
+  color: #98670b;
+  background: #fff3da;
+}
+
+.uf-gh-repo {
+  display: grid;
+  gap: 5px;
+  padding: 15px;
+  background: #f3f6fb;
+  border-radius: 12px;
+  margin: 17px 0;
+}
+
+.uf-gh-repo small {
+  font-size: 11px;
+  color: #687990;
+}
+
+.uf-gh-repo strong {
+  color: #22334e;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.uf-gh-primary,
+.uf-gh-secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  text-decoration: none;
+  width: 100%;
+  min-height: 43px;
+  border: 0;
+  border-radius: 11px;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 10px 14px;
+}
+
+.uf-gh-primary {
+  background: #24292f;
+  color: white;
+}
+
+.uf-gh-primary:hover {
+  background: #3c4855;
+  color: white;
+}
+
+.uf-gh-primary.confirm {
+  background: #4358e8;
+}
+
+.uf-gh-primary.confirm:hover {
+  background: #3248d1;
+}
+
+.uf-gh-primary:disabled,
+.uf-gh-secondary:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.uf-gh-secondary {
+  margin-top: 8px;
+  background: #f1f4fb;
+  color: #4256c6;
+}
+
+.uf-gh-flow {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.uf-gh-step {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+}
+
+.uf-gh-step > span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  background: #eaf0ff;
+  color: #4358e8;
+  font-weight: 800;
+}
+
+.uf-gh-step strong,
+.uf-gh-step small {
+  display: block;
+}
+
+.uf-gh-step strong {
+  font-size: 13px;
+}
+
+.uf-gh-step small {
+  font-size: 11px;
+  color: #66758d;
+  margin-top: 3px;
+}
+
+.uf-gh-flow label {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.uf-gh-flow input {
+  width: 100%;
+  height: 48px;
+  padding: 10px;
+  border: 1px solid #dbe3ef;
+  border-radius: 11px;
+  font-family: monospace;
+  font-size: 16px;
+  text-align: center;
+  letter-spacing: 2px;
+  color: #22334e;
+}
+
+.uf-gh-flow input:focus {
+  outline: 2px solid #697cff;
+  outline-offset: 1px;
+}
+
+.uf-gh-error,
+.uf-gh-success {
+  margin-bottom: 14px;
+  padding: 12px;
+  font-size: 12px;
+  border-radius: 10px;
+  line-height: 1.5;
+}
+
+.uf-gh-error {
+  background: #fff0ef;
+  color: #a63a34;
+}
+
+.uf-gh-success {
+  background: #e7f7ed;
+  color: #187743;
+}
+
+.uf-gh-body .uf-gh-note {
+  font-size: 11px;
+  color: #75849b;
+  margin: 9px 0;
+}
+
+.uf-gh-footer {
+  color: #8491a5;
+  font-size: 10px;
+  text-align: center;
+  padding-top: 20px;
+}
+
+@media (max-width: 500px) {
+  .uf-github-profile {
+    right: 16px;
+    bottom: 16px;
+  }
+
+  .uf-github-panel {
+    width: calc(100vw - 32px);
+  }
+}

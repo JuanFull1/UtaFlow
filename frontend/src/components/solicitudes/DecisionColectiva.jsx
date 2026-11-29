@@ -8,11 +8,8 @@ export default function DecisionColectiva({
   ocupado,
 }) {
   const comite = detalle.comite
-  const decisionRegistrada = detalle.decisionComite
+  const decision = detalle.decisionComite
   const votos = detalle.votos || []
-
-  const esPrincipal =
-    comite?.idPrincipal === usuario.id
 
   const total = Number(
     comite?.totalIntegrantes || 0
@@ -20,17 +17,12 @@ export default function DecisionColectiva({
 
   const necesarios = Math.floor(total / 2) + 1
 
-  const aprobar = votos.filter(
-    (v) => v.voto === 'APROBAR'
-  ).length
+  const contar = (opcion) =>
+    votos.filter((v) => v.voto === opcion).length
 
-  const rechazar = votos.filter(
-    (v) => v.voto === 'RECHAZAR'
-  ).length
-
-  const modificar = votos.filter(
-    (v) => v.voto === 'MODIFICAR'
-  ).length
+  const aprobar = contar('APROBAR')
+  const rechazar = contar('RECHAZAR')
+  const modificar = contar('MODIFICAR')
 
   const resultado =
     total > 0 && aprobar >= necesarios
@@ -41,270 +33,217 @@ export default function DecisionColectiva({
           ? 'MODIFICACION'
           : ''
 
+  const esPrincipal =
+    Number(comite?.idPrincipal) === Number(usuario?.id)
+
   const participantes = votos
     .map((v) => v.integrante)
     .join(', ')
 
-  const fechaActual = new Date().toLocaleDateString('es-EC')
-
   // =====================================================
-  // DECISION COLECTIVA YA FORMALIZADA
+  // DECISION YA FORMALIZADA
   // =====================================================
 
-  if (decisionRegistrada) {
+  if (decision) {
     return (
       <section className="uf-card">
+        <span className="uf-kicker">
+          ETAPA 03 · APROBACIÓN
+        </span>
+
         <h2>Decisión final del comité</h2>
 
         <div className="alert alert-success">
-          Decisión colectiva formalizada:
-          <strong>
-            {' '}{decisionRegistrada.resultado}
-          </strong>
+          Decisión formalizada:{' '}
+          <strong>{decision.resultado}</strong>
         </div>
 
-        <div className="uf-form-grid">
+        <div className="uf-facts">
           <div>
-            <b>Fecha de decisión</b>
-            <p>
-              {new Date(
-                decisionRegistrada.fechaDecision
-              ).toLocaleString('es-EC')}
-            </p>
+            <b>Formalizada por</b>
+            <span>{decision.formalizadoPor}</span>
           </div>
 
           <div>
-            <b>Formalizada por</b>
-            <p>
-              {decisionRegistrada.formalizadoPor}
-            </p>
+            <b>Fecha</b>
+            <span>
+              {new Date(
+                decision.fechaDecision
+              ).toLocaleString('es-EC')}
+            </span>
           </div>
 
           <div>
             <b>Versión prevista</b>
-            <p>
-              {decisionRegistrada.versionPrevista || '—'}
-            </p>
-          </div>
-
-          <div>
-            <b>Integrantes participantes</b>
-            <p>
-              {decisionRegistrada.revisadoPor}
-            </p>
+            <span>
+              {decision.versionPrevista || '—'}
+            </span>
           </div>
         </div>
 
-        <h3>Resultado de la votación</h3>
+        <h3>Votación registrada</h3>
 
-        <div className="uf-vote-counts">
-          <div>
-            <strong>
-              {decisionRegistrada.votosAprobar}
-            </strong>
-            <small>Aprobar</small>
-          </div>
+        <p>
+          Aprobar: {decision.votosAprobar}
+          {' · '}Rechazar: {decision.votosRechazar}
+          {' · '}Modificar: {decision.votosModificar}
+        </p>
 
-          <div>
-            <strong>
-              {decisionRegistrada.votosRechazar}
-            </strong>
-            <small>Rechazar</small>
-          </div>
-
-          <div>
-            <strong>
-              {decisionRegistrada.votosModificar}
-            </strong>
-            <small>Modificar</small>
-          </div>
-        </div>
-
-        <h3>Justificación general del comité</h3>
+        <h3>Justificación</h3>
 
         <p className="uf-pre">
-          {decisionRegistrada.justificacion}
+          {decision.justificacion}
         </p>
 
-        <h3>Condiciones u observaciones</h3>
-
-        <p className="uf-pre">
-          {decisionRegistrada.condiciones ||
-            'Sin condiciones adicionales.'}
-        </p>
-
-        <p className="uf-hint">
-          Este documento representa la decisión
-          colectiva del comité, formalizada por
-          su responsable principal.
-        </p>
+        {decision.condiciones && (
+          <>
+            <h3>Condiciones</h3>
+            <p className="uf-pre">
+              {decision.condiciones}
+            </p>
+          </>
+        )}
       </section>
     )
   }
 
   // =====================================================
-  // DECISION PENDIENTE DE MAYORIA
+  // VOTACION PENDIENTE
   // =====================================================
 
   return (
     <section className="uf-card">
+      <span className="uf-kicker">
+        ETAPA 03 · APROBACIÓN
+      </span>
+
       <h2>Decisión del comité</h2>
 
       <p className="text-muted">
-        Este apartado documenta el acuerdo colectivo.
-        Los votos individuales se muestran
-        en el panel lateral.
+        Mayoría requerida: {necesarios} de {total} integrantes.
       </p>
+
+      <div className="uf-facts">
+        <div>
+          <b>Aprobar</b>
+          <span>{aprobar}</span>
+        </div>
+
+        <div>
+          <b>Rechazar</b>
+          <span>{rechazar}</span>
+        </div>
+
+        <div>
+          <b>Modificar</b>
+          <span>{modificar}</span>
+        </div>
+      </div>
 
       {!resultado && (
         <div className="alert alert-info">
-          Todavía no existe una mayoría suficiente.
-          Se requieren {necesarios} votos coincidentes
-          de {total} integrantes activos.
+          La votación sigue abierta.
         </div>
       )}
-
-      {/* LA MAYORIA YA EXISTE, PERO NO ES EL PRINCIPAL */}
 
       {resultado && !esPrincipal && (
         <div className="alert alert-info">
-          El comité ha alcanzado una mayoría para:
-          <strong> {resultado}</strong>.
-
-          <p className="mb-0 mt-2">
-            La formalización de esta decisión
-            corresponde a{' '}
-            <strong>
-              {comite?.nombrePrincipal ||
-                'el responsable principal'}
-            </strong>.
-          </p>
+          Mayoría alcanzada:{' '}
+          <strong>{resultado}</strong>.
+          {' '}La formalización corresponde a{' '}
+          {comite?.nombrePrincipal ||
+            'la persona responsable'}.
         </div>
       )}
 
-      {/* FORMULARIO SOLO PARA EL RESPONSABLE PRINCIPAL */}
+      {/* FORMULARIO DE FORMALIZACION */}
 
-      {esPrincipal && resultado && (
+      {resultado && esPrincipal && (
         <form
           className="uf-form"
           onSubmit={onSubmit}
         >
-          <h3>Registrar la decisión colectiva</h3>
-
-          <p className="text-muted">
-            Como responsable principal, registra
-            el resultado acordado por el comité.
-            No se trata de un voto adicional.
-          </p>
+          <h3>Formalizar la decisión</h3>
 
           <div className="uf-form-grid">
             <label>
-              Decisión colectiva *
-
-              <select
-                className="form-select"
-                value={resultado}
-                disabled
-              >
-                <option value={resultado}>
-                  {resultado}
-                </option>
-              </select>
-            </label>
-
-            <label>
-              Fecha de decisión *
+              Resultado
 
               <input
                 className="form-control"
-                value={fechaActual}
+                value={resultado}
                 readOnly
               />
             </label>
 
             <label>
-              Revisado por (integrantes que votaron) *
-
-              <textarea
-                className="form-control"
-                rows={3}
-                readOnly
-                value={participantes}
-              />
-            </label>
-
-            <label>
-              Versión en la que se incluirá el cambio
+              Versión prevista
               {resultado === 'APROBADA' ? ' *' : ''}
 
               <input
                 className="form-control"
                 name="versionPrevista"
-                value={datos.versionPrevista}
+                value={datos.versionPrevista ?? ''}
                 onChange={onChange}
                 maxLength={50}
                 required={resultado === 'APROBADA'}
                 placeholder="Ej. 2.0.0"
               />
-
-              <small className="text-muted">
-                Obligatoria si el comité aprueba el cambio.
-              </small>
             </label>
           </div>
 
-          <div className="uf-form-grid">
-            <label>
-              Justificación general del comité *
+          <label>
+            Integrantes que votaron
 
-              <textarea
-                className="form-control"
-                name="justificacion"
-                rows={5}
-                minLength={10}
-                maxLength={2000}
-                value={datos.justificacion}
-                onChange={onChange}
-                required
-                placeholder="Explica los motivos que respaldan la decisión colectiva."
-              />
-            </label>
+            <textarea
+              className="form-control"
+              value={participantes}
+              rows={2}
+              readOnly
+            />
+          </label>
 
-            <label>
-              Condiciones u observaciones
+          <label>
+            Justificación colectiva *
 
-              <textarea
-                className="form-control"
-                name="condiciones"
-                rows={5}
-                maxLength={2000}
-                value={datos.condiciones}
-                onChange={onChange}
-                placeholder="Indica las condiciones, restricciones o aclaraciones del comité."
-              />
-            </label>
-          </div>
+            <textarea
+              className="form-control"
+              name="justificacion"
+              rows={4}
+              minLength={10}
+              maxLength={2000}
+              required
+              value={datos.justificacion ?? ''}
+              onChange={onChange}
+            />
+          </label>
+
+          <label>
+            Condiciones u observaciones
+
+            <textarea
+              className="form-control"
+              name="condiciones"
+              rows={3}
+              maxLength={2000}
+              value={datos.condiciones ?? ''}
+              onChange={onChange}
+            />
+          </label>
 
           <div className="uf-form-actions">
             <button
-              type="submit"
               className="btn btn-primary"
+              type="submit"
               disabled={ocupado}
             >
               {ocupado
-                ? 'Registrando decisión…'
-                : 'Formalizar decisión del comité'}
+                ? 'Registrando…'
+                : 'Formalizar decisión'}
             </button>
           </div>
         </form>
       )}
-
-      <p className="uf-hint mt-3">
-        Política actual: mayoría absoluta.
-        La decisión final se registra únicamente
-        cuando se alcanza la mayoría y el responsable
-        principal completa la justificación colectiva.
-      </p>
     </section>
   )
 }

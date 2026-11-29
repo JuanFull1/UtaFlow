@@ -1,0 +1,405 @@
+/* UtaFlow - tablero Kanban (solo presentacion)
+   Compatible con el TableroEtapas.jsx instalado actualmente.
+   Mantiene sus estados, filtros, indicadores y eventos sin cambios. */
+
+.uf-board-v2 {
+  min-width: 0;
+  width: 100%;
+  color: #24334b;
+}
+
+/* Indicadores compactos */
+.ufb2-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.ufb2-metric {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 15px 17px;
+  border: 1px solid #e1e8f2;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(29, 53, 89, .035);
+}
+
+.ufb2-metric span {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.ufb2-metric strong {
+  color: #2054b6;
+  font-size: 29px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -.04em;
+}
+
+.ufb2-metric small {
+  color: #8a96a7;
+  font-size: 11px;
+}
+
+/* Contenedor principal */
+.ufb2-board {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid #e1e8f2;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 5px 22px rgba(20, 42, 77, .035);
+}
+
+.ufb2-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.ufb2-eyebrow {
+  color: #647da9;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .1em;
+}
+
+.ufb2-header h2 {
+  margin: 5px 0 4px;
+  color: #203450;
+  font-size: 19px;
+  font-weight: 760;
+}
+
+.ufb2-header p {
+  max-width: 660px;
+  margin: 0;
+  color: #6f7f95;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.ufb2-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Filtros en una sola zona, por encima de las columnas */
+.ufb2-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 11px;
+  padding: 12px 14px;
+  border: 1px solid #e6edf6;
+  border-radius: 11px;
+  background: #f8faff;
+}
+
+.ufb2-search,
+.ufb2-stage-select {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  color: #50647e;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ufb2-search { flex: 1 1 250px; }
+.ufb2-stage-select { flex: 0 1 240px; }
+
+.ufb2-search input,
+.ufb2-stage-select select {
+  width: 100%;
+  min-width: 0;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.ufb2-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  color: #536981;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ufb2-check input { accent-color: #315dcc; }
+
+.ufb2-clear {
+  padding: 9px 4px;
+  border: none;
+  background: transparent;
+  color: #315dcc;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.ufb2-clear:hover { text-decoration: underline; }
+.ufb2-clear:focus-visible { outline: 2px solid #315dcc; outline-offset: 3px; }
+
+.ufb2-results {
+  margin: 15px 0 9px;
+  color: #7b899d;
+  font-size: 12px;
+}
+
+/* Esta es la diferencia principal respecto al diseno anterior:
+   las columnas vuelven a estar una junto a otra, con scroll horizontal. */
+.ufb2-grid {
+  display: flex;
+  align-items: stretch;
+  gap: 13px;
+  width: 100%;
+  min-width: 0;
+  padding: 3px 2px 17px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #bfcde2 #f0f4fa;
+}
+
+.ufb2-grid::-webkit-scrollbar { height: 9px; }
+.ufb2-grid::-webkit-scrollbar-track { background: #f0f4fa; border-radius: 20px; }
+.ufb2-grid::-webkit-scrollbar-thumb { background: #bfcde2; border-radius: 20px; }
+
+/* Columnas fijas de Kanban: un cuadro por etapa */
+.ufb2-group {
+  --accent: #5475a7;
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 290px;
+  width: 290px;
+  min-width: 290px;
+  min-height: 325px;
+  max-height: 620px;
+  overflow: hidden;
+  border: 1px solid #dde6f2;
+  border-radius: 12px;
+  background: #f5f7fb;
+  scroll-snap-align: start;
+}
+
+.ufb2-group--comite { --accent: #315dcc; }
+.ufb2-group--correcciones { --accent: #b47b2b; }
+.ufb2-group--aprobadas { --accent: #257f68; }
+.ufb2-group--implementacion { --accent: #6759b2; }
+.ufb2-group--revision { --accent: #2f7899; }
+.ufb2-group--cerradas { --accent: #268269; }
+.ufb2-group--rechazadas { --accent: #af626a; }
+
+.ufb2-group-header {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 13px 12px;
+  border-top: 3px solid var(--accent);
+  border-bottom: 1px solid #e6ecf5;
+  background: #fff;
+}
+
+.ufb2-group-header > div { min-width: 0; }
+
+.ufb2-group-header h3 {
+  margin: 0 0 5px;
+  color: #293b55;
+  font-size: 13px;
+  font-weight: 770;
+  line-height: 1.3;
+}
+
+.ufb2-group-header p {
+  margin: 0;
+  color: #7a899c;
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.ufb2-count {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: #edf2fb;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+/* Tarjetas pequenas dentro de cada columna */
+.ufb2-items {
+  display: grid;
+  align-content: start;
+  gap: 9px;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 10px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.ufb2-item {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid #e0e7f0;
+  border-radius: 10px;
+  background: #fff;
+  color: #26374f;
+  box-shadow: 0 2px 5px rgba(30, 51, 82, .025);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .14s, box-shadow .14s, transform .14s;
+}
+
+.ufb2-item:hover {
+  transform: translateY(-1px);
+  border-color: #a8bfeb;
+  box-shadow: 0 5px 12px rgba(30, 58, 106, .09);
+}
+
+.ufb2-item:focus-visible {
+  outline: 3px solid #7da9ef;
+  outline-offset: 2px;
+}
+
+.ufb2-item-top,
+.ufb2-item-info,
+.ufb2-item-footer {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+}
+
+.ufb2-item-top strong {
+  color: #2858af;
+  font-size: 10.5px;
+  overflow-wrap: anywhere;
+}
+
+.ufb2-item-top > span {
+  padding: 2px 6px;
+  border: 1px solid #e1e8f0;
+  border-radius: 20px;
+  color: #687990;
+  font-size: 10px;
+}
+
+.ufb2-item-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  color: #223652;
+  font-size: 12.5px;
+  font-weight: 720;
+  line-height: 1.42;
+  overflow-wrap: anywhere;
+}
+
+.ufb2-item-info {
+  justify-content: flex-start;
+  color: #697c91;
+  font-size: 10.5px;
+}
+
+.ufb2-item-info span + span::before {
+  content: '\00b7';
+  margin-right: 7px;
+  color: #9aa8ba;
+}
+
+.ufb2-item-footer {
+  align-items: center;
+  padding-top: 8px;
+  border-top: 1px solid #edf1f6;
+}
+
+.ufb2-person {
+  max-width: 100%;
+  color: #728198;
+  font-size: 10.5px;
+  overflow-wrap: anywhere;
+}
+
+.ufb2-status {
+  padding: 4px 7px;
+  border-radius: 7px;
+  background: #eef3fc;
+  color: #3e5c90;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.ufb2-emergency {
+  justify-self: start;
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: #fff0ec;
+  color: #a44436;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.ufb2-empty {
+  margin: 7px 0;
+  padding: 17px 9px;
+  border: 1px dashed #d6e0ec;
+  border-radius: 9px;
+  color: #8996a7;
+  font-size: 11px;
+  text-align: center;
+}
+
+.ufb2-footnote {
+  margin: 11px 0 0;
+  color: #7c8a9d;
+  font-size: 11px;
+}
+
+@media (max-width: 1100px) {
+  .ufb2-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* El tablero sigue horizontal; no apilamos las columnas. */
+}
+
+@media (max-width: 600px) {
+  .ufb2-summary { gap: 8px; }
+  .ufb2-metric { padding: 12px; }
+  .ufb2-metric strong { font-size: 25px; }
+  .ufb2-board { padding: 12px; }
+  .ufb2-toolbar { padding: 10px; }
+  .ufb2-stage-select { flex: 1 1 100%; }
+  .ufb2-group { flex-basis: 265px; width: 265px; min-width: 265px; }
+  .ufb2-header-actions { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ufb2-item { transition: none; }
+  .ufb2-item:hover { transform: none; }
+}

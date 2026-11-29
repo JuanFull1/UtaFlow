@@ -21,13 +21,16 @@ public sealed class SqlSolicitudesPublicasRepository(
             : texto.Trim();
     }
 
+    // =====================================================
+    // CATALOGOS
+    // =====================================================
+
     public async Task<CatalogosPublicosResponse> CatalogosAsync(
         CancellationToken ct
     )
     {
         var sistemas = new List<CatalogoPublicoItem>();
         var prioridades = new List<CatalogoPublicoItem>();
-        var modulos = new List<ModuloPublicoItem>();
 
         await using var conexion = NuevaConexion();
         await conexion.OpenAsync(ct);
@@ -41,11 +44,6 @@ public sealed class SqlSolicitudesPublicasRepository(
             SELECT IdPrioridad, Nombre
             FROM dbo.Prioridad
             ORDER BY IdPrioridad;
-
-            SELECT IdModulo, IdSistema, Nombre
-            FROM dbo.ModuloSistema
-            WHERE Activo = 1
-            ORDER BY IdSistema, Nombre;
             """,
             conexion
         );
@@ -75,25 +73,16 @@ public sealed class SqlSolicitudesPublicasRepository(
             );
         }
 
-        await lector.NextResultAsync(ct);
-
-        while (await lector.ReadAsync(ct))
-        {
-            modulos.Add(
-                new ModuloPublicoItem(
-                    lector.GetInt32(0),
-                    lector.GetInt32(1),
-                    lector.GetString(2)
-                )
-            );
-        }
-
         return new CatalogosPublicosResponse(
             sistemas,
-            prioridades,
-            modulos
+            prioridades
         );
     }
+
+    // =====================================================
+    // CREAR SOLICITUD PUBLICA
+    // DIRECTAMENTE PARA EL COMITE
+    // =====================================================
 
     public async Task<string> CrearAsync(
         CrearSolicitudPublicaRequest s,
@@ -103,11 +92,9 @@ public sealed class SqlSolicitudesPublicasRepository(
         await using var conexion = NuevaConexion();
         await conexion.OpenAsync(ct);
 
-        // El usuario publico no necesita conocer el sistema.
-        // Se utiliza la categoria interna "Por clasificar".
         int idSistemaPorClasificar;
 
-        await using (var obtenerSistema = new SqlCommand(
+        await using (var buscar = new SqlCommand(
             """
             SELECT TOP (1) IdSistema
             FROM dbo.Sistema
@@ -116,138 +103,166 @@ public sealed class SqlSolicitudesPublicasRepository(
             conexion
         ))
         {
-            obtenerSistema.Parameters.Add(
+            buscar.Parameters.Add(
                 "@Nombre", SqlDbType.NVarChar, 120
             ).Value = "Por clasificar";
 
-            var resultado = await obtenerSistema.ExecuteScalarAsync(ct);
+            var resultado =
+                await buscar.ExecuteScalarAsync(ct);
 
-            if (resultado is null || resultado == DBNull.Value)
+            if (
+                resultado is null ||
+                resultado == DBNull.Value
+            )
             {
                 throw new InvalidOperationException(
                     "Falta configurar el sistema interno 'Por clasificar'."
                 );
             }
 
-            idSistemaPorClasificar = Convert.ToInt32(resultado);
+            idSistemaPorClasificar =
+                Convert.ToInt32(resultado);
         }
 
-        // Si eligio un modulo del catalogo, se toma su sistema.
-        var idSistemaSolicitud = idSistemaPorClasificar;
-        var moduloSolicitud = s.ModuloAfectado;
-
-        if (s.IdModulo is not null)
-        {
-            await using var obtenerModulo = new SqlCommand(
-                """
-                SELECT TOP (1) IdSistema, Nombre
-                FROM dbo.ModuloSistema
-                WHERE IdModulo = @IdModulo AND Activo = 1;
-                """,
-                conexion
+        // La creacion y el guardado del estado deseado
+        // deben completarse como una sola operacion.
+        await using var transaccion =
+            (SqlTransaction)await conexion.BeginTransactionAsync(
+                ct
             );
 
-            obtenerModulo.Parameters.Add(
-                "@IdModulo", SqlDbType.Int
-            ).Value = s.IdModulo.Value;
+        string codigo;
 
-            await using (var lectorModulo =
-                await obtenerModulo.ExecuteReaderAsync(ct))
+        await using (var comando = new SqlCommand(
+            "dbo.sp_CrearSolicitud",
+            conexion,
+            transaccion
+        )
+        {
+            CommandType = CommandType.StoredProcedure,
+            CommandTimeout = 30
+        })
+        {
+            comando.Parameters.Add(
+                "@Asunto", SqlDbType.NVarChar, 200
+            ).Value = s.Asunto.Trim();
+
+            comando.Parameters.Add(
+                "@Descripcion", SqlDbType.NVarChar, -1
+            ).Value = s.Descripcion.Trim();
+
+            comando.Parameters.Add(
+                "@IdSistema", SqlDbType.Int
+            ).Value = idSistemaPorClasificar;
+
+            comando.Parameters.Add(
+                "@IdPrioridad", SqlDbType.TinyInt
+            ).Value = (byte)s.IdPrioridad;
+
+            comando.Parameters.Add(
+                "@Razon", SqlDbType.NVarChar, 500
+            ).Value = s.Razon.Trim();
+
+            comando.Parameters.Add(
+                "@SolicitanteNombre", SqlDbType.NVarChar, 150
+            ).Value = s.Nombre.Trim();
+
+            comando.Parameters.Add(
+                "@SolicitanteCorreo", SqlDbType.NVarChar, 200
+            ).Value = s.Correo.Trim();
+
+            comando.Parameters.Add(
+                "@SolicitanteTelefono", SqlDbType.NVarChar, 30
+            ).Value = Valor(s.Telefono);
+
+            comando.Parameters.Add(
+                "@EmpresaArea", SqlDbType.NVarChar, 150
+            ).Value = Valor(s.EmpresaArea);
+
+            // Se conserva compatibilidad con clientes viejos,
+            // pero ya no se exige el modulo al usuario final.
+            comando.Parameters.Add(
+                "@ModuloAfectado", SqlDbType.NVarChar, 150
+            ).Value = Valor(s.ModuloAfectado);
+
+            comando.Parameters.Add(
+                "@VersionSoftware", SqlDbType.NVarChar, 50
+            ).Value = DBNull.Value;
+
+            comando.Parameters.Add(
+                "@AfectacionActual", SqlDbType.NVarChar, 1000
+            ).Value = Valor(s.AfectacionActual);
+
+            comando.Parameters.Add(
+                "@ComentariosAdicionales", SqlDbType.NVarChar, 1000
+            ).Value = Valor(s.ComentariosAdicionales);
+
+            comando.Parameters.Add(
+                "@FechaLimite", SqlDbType.Date
+            ).Value = s.FechaLimite is null
+                ? DBNull.Value
+                : s.FechaLimite.Value.ToDateTime(
+                    TimeOnly.MinValue
+                );
+
+            await using var lector =
+                await comando.ExecuteReaderAsync(ct);
+
+            if (!await lector.ReadAsync(ct))
             {
-                if (await lectorModulo.ReadAsync(ct))
-                {
-                    idSistemaSolicitud = lectorModulo.GetInt32(0);
-                    moduloSolicitud = lectorModulo.GetString(1);
-                }
+                throw new InvalidOperationException(
+                    "No se recibio el codigo de seguimiento."
+                );
+            }
+
+            codigo = lector.GetString(
+                lector.GetOrdinal("Codigo")
+            );
+        }
+
+        // EstadoDeseado ya existe en SolicitudCambio.
+        // Se utiliza el codigo privado recien generado
+        // para actualizar exactamente esa solicitud.
+        await using (var completar = new SqlCommand(
+            """
+            UPDATE dbo.SolicitudCambio
+            SET EstadoDeseado = @EstadoDeseado
+            WHERE CodigoSeguimiento = @Codigo
+              AND Origen = 'PUBLICO';
+            """,
+            conexion,
+            transaccion
+        ))
+        {
+            completar.CommandTimeout = 30;
+
+            completar.Parameters.Add(
+                "@Codigo", SqlDbType.VarChar, 40
+            ).Value = codigo;
+
+            completar.Parameters.Add(
+                "@EstadoDeseado", SqlDbType.NVarChar, 2000
+            ).Value = Valor(s.EstadoDeseado);
+
+            var modificadas =
+                await completar.ExecuteNonQueryAsync(ct);
+
+            if (modificadas != 1)
+            {
+                throw new InvalidOperationException(
+                    "No se pudo completar la solicitud publica."
+                );
             }
         }
 
-        await using var comando = new SqlCommand(
-            "dbo.sp_CrearSolicitud",
-            conexion
-        )
-        {
-            CommandType = CommandType.StoredProcedure
-        };
+        await transaccion.CommitAsync(ct);
 
-        comando.Parameters.Add(
-            "@Asunto", SqlDbType.NVarChar, 200
-        ).Value = s.Asunto.Trim();
-
-        comando.Parameters.Add(
-            "@Descripcion", SqlDbType.NVarChar, -1
-        ).Value = s.Descripcion.Trim();
-
-        comando.Parameters.Add(
-            "@IdSistema", SqlDbType.Int
-        ).Value = idSistemaSolicitud;
-
-        comando.Parameters.Add(
-            "@IdPrioridad", SqlDbType.TinyInt
-        ).Value = (byte)s.IdPrioridad;
-
-        comando.Parameters.Add(
-            "@Razon", SqlDbType.NVarChar, 500
-        ).Value = s.Razon.Trim();
-
-        comando.Parameters.Add(
-            "@SolicitanteNombre", SqlDbType.NVarChar, 150
-        ).Value = s.Nombre.Trim();
-
-        comando.Parameters.Add(
-            "@SolicitanteCorreo", SqlDbType.NVarChar, 200
-        ).Value = s.Correo.Trim();
-
-        comando.Parameters.Add(
-            "@SolicitanteTelefono", SqlDbType.NVarChar, 30
-        ).Value = Valor(s.Telefono);
-
-        comando.Parameters.Add(
-            "@EmpresaArea", SqlDbType.NVarChar, 150
-        ).Value = Valor(s.EmpresaArea);
-
-        comando.Parameters.Add(
-            "@ModuloAfectado", SqlDbType.NVarChar, 150
-        ).Value = Valor(moduloSolicitud);
-
-        comando.Parameters.Add(
-            "@EstadoDeseado", SqlDbType.NVarChar, 2000
-        ).Value = Valor(s.EstadoDeseado);
-
-        comando.Parameters.Add(
-            "@VersionSoftware", SqlDbType.NVarChar, 50
-        ).Value = DBNull.Value;
-
-        comando.Parameters.Add(
-            "@AfectacionActual", SqlDbType.NVarChar, 1000
-        ).Value = Valor(s.AfectacionActual);
-
-        comando.Parameters.Add(
-            "@ComentariosAdicionales", SqlDbType.NVarChar, 1000
-        ).Value = Valor(s.ComentariosAdicionales);
-
-        comando.Parameters.Add(
-            "@FechaLimite", SqlDbType.Date
-        ).Value = s.FechaLimite is null
-            ? DBNull.Value
-            : s.FechaLimite.Value.ToDateTime(
-                TimeOnly.MinValue
-            );
-
-        await using var lector =
-            await comando.ExecuteReaderAsync(ct);
-
-        if (!await lector.ReadAsync(ct))
-        {
-            throw new InvalidOperationException(
-                "No se recibió el código de seguimiento."
-            );
-        }
-
-        return lector.GetString(
-            lector.GetOrdinal("Codigo")
-        );
+        return codigo;
     }
+
+    // =====================================================
+    // CONSULTAR CON CODIGO PRIVADO
+    // =====================================================
 
     public async Task<SeguimientoPublicoResponse?> ConsultarAsync(
         string codigo,
@@ -257,7 +272,8 @@ public sealed class SqlSolicitudesPublicasRepository(
         await using var conexion = NuevaConexion();
         await conexion.OpenAsync(ct);
 
-        const string sql = """
+        await using var comando = new SqlCommand(
+            """
             SELECT
                 s.Asunto,
                 s.Descripcion,
@@ -297,10 +313,11 @@ public sealed class SqlSolicitudesPublicasRepository(
                 ON s.IdSolicitud = h.IdSolicitud
             WHERE s.CodigoSeguimiento = @Codigo
             ORDER BY h.Fecha, h.IdHistorial;
-            """;
+            """,
+            conexion
+        );
 
-        await using var comando =
-            new SqlCommand(sql, conexion);
+        comando.CommandTimeout = 30;
 
         comando.Parameters.Add(
             "@Codigo", SqlDbType.VarChar, 40
@@ -365,6 +382,11 @@ public sealed class SqlSolicitudesPublicasRepository(
         );
     }
 
+    // =====================================================
+    // RESPUESTA DEL SOLICITANTE A UNA ACLARACION
+    // REGRESA DIRECTAMENTE AL COMITE
+    // =====================================================
+
     public async Task<bool> ResponderAsync(
         string codigo,
         string mensaje,
@@ -375,9 +397,12 @@ public sealed class SqlSolicitudesPublicasRepository(
         await conexion.OpenAsync(ct);
 
         await using var transaccion =
-            (SqlTransaction)await conexion.BeginTransactionAsync(ct);
+            (SqlTransaction)await conexion.BeginTransactionAsync(
+                ct
+            );
 
-        const string sqlBuscar = """
+        await using var buscar = new SqlCommand(
+            """
             SELECT
                 s.IdSolicitud,
                 s.SolicitanteNombre
@@ -386,10 +411,10 @@ public sealed class SqlSolicitudesPublicasRepository(
                 ON e.IdEstado = s.IdEstado
             WHERE s.CodigoSeguimiento = @Codigo
               AND e.Codigo = 'PENDIENTE_CLIENTE';
-            """;
-
-        await using var buscar =
-            new SqlCommand(sqlBuscar, conexion, transaccion);
+            """,
+            conexion,
+            transaccion
+        );
 
         buscar.Parameters.Add(
             "@Codigo", SqlDbType.VarChar, 40
@@ -413,7 +438,7 @@ public sealed class SqlSolicitudesPublicasRepository(
                 : lector.GetString(1);
         }
 
-        await using var insertar = new SqlCommand(
+        await using (var insertar = new SqlCommand(
             """
             INSERT dbo.SolicitudMensaje
                 (
@@ -434,45 +459,48 @@ public sealed class SqlSolicitudesPublicasRepository(
             """,
             conexion,
             transaccion
-        );
+        ))
+        {
+            insertar.Parameters.Add(
+                "@Id", SqlDbType.Int
+            ).Value = id;
 
-        insertar.Parameters.Add(
-            "@Id", SqlDbType.Int
-        ).Value = id;
+            insertar.Parameters.Add(
+                "@Mensaje", SqlDbType.NVarChar, 2000
+            ).Value = mensaje;
 
-        insertar.Parameters.Add(
-            "@Mensaje", SqlDbType.NVarChar, 2000
-        ).Value = mensaje;
+            await insertar.ExecuteNonQueryAsync(ct);
+        }
 
-        await insertar.ExecuteNonQueryAsync(ct);
-
-        // Regresa la solicitud directo al comité y registra el historial.
-        await using var estado = new SqlCommand(
+        await using (var cambiarEstado = new SqlCommand(
             "dbo.sp_CambiarEstado",
             conexion,
             transaccion
         )
         {
             CommandType = CommandType.StoredProcedure
-        };
+        })
+        {
+            cambiarEstado.Parameters.Add(
+                "@IdSolicitud", SqlDbType.Int
+            ).Value = id;
 
-        estado.Parameters.Add(
-            "@IdSolicitud", SqlDbType.Int
-        ).Value = id;
+            cambiarEstado.Parameters.Add(
+                "@Codigo", SqlDbType.VarChar, 20
+            ).Value = "EN_COMITE";
 
-        estado.Parameters.Add(
-            "@Codigo", SqlDbType.VarChar, 20
-        ).Value = "EN_COMITE";
+            cambiarEstado.Parameters.Add(
+                "@Actor", SqlDbType.NVarChar, 150
+            ).Value = (object?)nombre ?? "Solicitante";
 
-        estado.Parameters.Add(
-            "@Actor", SqlDbType.NVarChar, 150
-        ).Value = (object?)nombre ?? "Solicitante";
+            cambiarEstado.Parameters.Add(
+                "@Comentario", SqlDbType.NVarChar, 500
+            ).Value =
+                "El solicitante respondio. " +
+                "La solicitud regreso directamente al comite.";
 
-        estado.Parameters.Add(
-            "@Comentario", SqlDbType.NVarChar, 500
-        ).Value = "El solicitante respondió la petición de información.";
-
-        await estado.ExecuteNonQueryAsync(ct);
+            await cambiarEstado.ExecuteNonQueryAsync(ct);
+        }
 
         await transaccion.CommitAsync(ct);
 

@@ -23,11 +23,16 @@ public sealed class ImplementacionRequest
 // Revisión técnica y auditoría de configuración (unidad 3.3).
 public sealed class RevisionRequest
 {
-    public bool CambioRealizado { get; set; }
-    public bool RevisionTecnica { get; set; }
-    public bool ProcesoSeguido { get; set; }
-    public bool CambioRegistrado { get; set; }
-    public bool RelacionadosActualizados { get; set; }
+    [Required]
+    public bool? CambioRealizado { get; set; }
+    [Required]
+    public bool? RevisionTecnica { get; set; }
+    [Required]
+    public bool? ProcesoSeguido { get; set; }
+    [Required]
+    public bool? CambioRegistrado { get; set; }
+    [Required]
+    public bool? RelacionadosActualizados { get; set; }
 
     [StringLength(2000)]
     public string? Observaciones { get; set; }
@@ -42,3 +47,4 @@ public sealed class CierreRequest
     [StringLength(1000)]
     public string? Comentario { get; set; }
 }
+

@@ -8,7 +8,7 @@ function Campo({ nombre, dato }) {
   if (vacio(dato)) return null
 
   return (
-    <div className="uf-analysis-row">
+    <div className="uf-analysis-row uf-request-extra-campo">
       <b>{nombre}</b>
       <p className="uf-pre">{String(dato)}</p>
     </div>
@@ -44,9 +44,13 @@ export default function ResumenSolicitudAmpliada({ solicitud }) {
 
   return (
     <details className="uf-request-extra">
-      <summary>Ver datos técnicos de la solicitud</summary>
+      <summary>Información técnica proporcionada en la solicitud</summary>
+      <p className="uf-request-extra-ayuda">
+        Datos declarados por quien solicitó el cambio; no son
+        una evaluación ni una decisión del comité.
+      </p>
 
-      <div className="uf-form-grid mt-3">
+      <div className="uf-form-grid mt-3 uf-request-extra-grid">
         <Campo
           nombre="Tipo de mantenimiento"
           dato={solicitud.tipoMantenimiento}

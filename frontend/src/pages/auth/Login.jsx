@@ -5,7 +5,6 @@ import { Link } from 'react-router'
 import AuthIcon from '../../components/auth/AuthIcon.jsx'
 import LoginBranding from '../../components/auth/LoginBranding.jsx'
 import LoginShowcase from '../../components/auth/LoginShowcase.jsx'
-import DemoAccounts from '../../components/auth/DemoAccounts.jsx'
 
 import { useAuth } from '../../context/AuthContext.js'
 import { AuthError } from '../../services/authService.js'
@@ -17,7 +16,7 @@ function validate(values) {
   const errors = {}
 
   if (!values.correo.trim()) {
-    errors.correo = 'Ingresa tu correo corporativo.'
+    errors.correo = 'Ingresa tu correo electrónico.'
   } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.correo.trim())) {
     errors.correo = 'Ingresa un correo electrónico válido.'
   } else if (values.correo.trim().length > 200) {
@@ -174,7 +173,7 @@ export default function Login() {
                     name="correo"
                     type="email"
                     className="form-control"
-                    placeholder="usuario@cooperativa.com"
+                    placeholder="nombre@correo.com"
                     autoComplete="username"
                     autoCapitalize="none"
                     spellCheck={false}
@@ -306,15 +305,10 @@ export default function Login() {
                 <AuthIcon name="arrow" />
               </button>
 
-              {/* Cuentas de demostración */}
-              {import.meta.env.DEV && (
-                <DemoAccounts />
-              )}
 
               {/* Recuperación: no hay autoservicio */}
               <p className="recovery-option">
-                ¿Olvidaste tu contraseña? Pide al administrador
-                que la restablezca.
+                ¿Olvidaste tu contraseña? Contacta al responsable de UtaFlow.
               </p>
 
               {/* Mensajes del login */}

@@ -132,7 +132,36 @@ public static class ApiBootstrap
             cadenaConexion
         ));
 
-        builder.Services.AddHttpClient<GitHubActividadService>();
+        builder.Services.AddHttpClient(
+            "GitHubApp",
+            cliente =>
+            {
+                cliente.Timeout = TimeSpan.FromSeconds(20);
+            }
+        );
+
+        builder.Services.AddSingleton<GitHubAppTokenService>();
+        builder.Services.AddSingleton<GitHubVinculoFlujos>();
+        builder.Services.AddScoped<SqlGitHubAsignacionesRepository>();
+
+        builder.Services.AddTransient<GitHubInstalacionHandler>();
+
+        builder.Services
+            .AddHttpClient<GitHubTrazabilidadService>()
+            .AddHttpMessageHandler<GitHubInstalacionHandler>();
+
+        builder.Services
+            .AddHttpClient<GitHubActividadService>()
+            .AddHttpMessageHandler<GitHubInstalacionHandler>();
+
+        builder.Services
+            .AddHttpClient<GitHubRepositorioService>()
+            .AddHttpMessageHandler<GitHubInstalacionHandler>();
+
+        builder.Services
+            .AddHttpClient<GitHubAsignablesService>()
+            .AddHttpMessageHandler<GitHubInstalacionHandler>();
+        builder.Services.AddScoped<SqlAuditoriaCambiosRepository>(_ => new SqlAuditoriaCambiosRepository(cadenaConexion));
 
         // =====================================================
         // 6. CONTROLADORES Y ERRORES
@@ -370,6 +399,17 @@ public static class ApiBootstrap
         }
 
         app.UseHttpsRedirection();
+
+        var servirFrontend =
+            !app.Environment.IsDevelopment() &&
+            app.Environment.WebRootFileProvider
+                .GetFileInfo("index.html").Exists;
+
+        if (servirFrontend)
+        {
+            app.UseDefaultFiles();
+            app.UseStaticFiles();
+        }
         app.UseRouting();
         app.UseCors();
         app.UseRateLimiter();
@@ -383,6 +423,18 @@ public static class ApiBootstrap
 
         app.MapControllers();
 
+        if (servirFrontend)
+        {
+            app.MapFallback(
+                "/api/{**path}",
+                () => Results.NotFound()
+            );
+
+            app.MapFallbackToFile("index.html");
+        }
+
         return app;
     }
 }
+
+
